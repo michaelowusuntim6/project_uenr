@@ -233,7 +233,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, prepare-all]
     if: ${{ !cancelled() && (inputs.mode == 'pretrain' || inputs.mode == 'pipeline' || inputs.mode == 'smoke') }}
-    timeout-minutes: 200
+    timeout-minutes: 600
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -263,7 +263,9 @@ jobs:
         if: always()
         with:
           name: pretrain-checkpoint-run
-          path: checkpoints/pretrain.bin
+          path: |
+            checkpoints/pretrain.bin
+            checkpoints/step_*.bin
           if-no-files-found: warn
           retention-days: 7
 

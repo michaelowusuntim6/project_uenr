@@ -40,7 +40,7 @@ log_every = 10
 # Periodic atomic checkpoints (step_XXXXXX.bin, newest 3 kept). On SIGINT /
 # SIGTERM training saves checkpoints/model.bin at the last completed step.
 # laptop default: 500 (unchanged)
-checkpoint_every = 500
+checkpoint_every = 100
 checkpoint_dir = "checkpoints"
 # resume from the newest checkpoint (also: `uenr train --resume`)
 resume = false
