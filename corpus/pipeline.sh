@@ -55,7 +55,7 @@ if [ ! -d "$DATA/qa_docx" ] || [ -z "$(ls "$DATA/qa_docx" 2>/dev/null)" ]; then
 fi
 if ! stage_done qa; then
   log "stage Q: building SFT/DPO/GRPO from past questions"
-  "$ROOT/tools/ghcorpus" qa "$DATA/qa_docx" "$DATA/ghana_sft.jsonl" \
+  "$ROOT/tools/ghcorpus" qa "$DATA/qa_docx" "$DATA/ghana_qa_sft.jsonl" \
       "$DATA/ghana_dpo.jsonl" "$DATA/ghana_grpo.jsonl" && mark qa
 else
   log "stage Q already done"
@@ -68,6 +68,10 @@ if ! stage_done convo; then
 else
   log "stage V already done"
 fi
+
+# combined SFT file (single path keeps the runner bootstrap contract simple)
+cat "$DATA/ghana_qa_sft.jsonl" "$DATA/ghana_convo.jsonl" > "$DATA/ghana_sft.jsonl.streamtmp" \
+  && mv "$DATA/ghana_sft.jsonl.streamtmp" "$DATA/ghana_sft.jsonl"
 
 # 6. provenance manifest
 log "stage M: manifest"

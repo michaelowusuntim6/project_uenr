@@ -297,3 +297,20 @@ repository is copied, linked, or vendored; the implementations in this tree
 were written for UENR. Both reference licenses are permissive and compatible
 with Apache-2.0. Because no third-party source or required NOTICE is included,
 no separate NOTICE file is distributed.
+
+## Ghana Education Corpus (English-only, 1.7k textbook-derived documents)
+
+A second training profile built from NaCCA/WAEC Ghanaian school materials:
+~30M tokens pretrain + 5,606 SFT dialogues + 585 DPO pairs + 174 GRPO prompts.
+See [docs/CORPUS.md](docs/CORPUS.md) for design and provenance.
+
+```sh
+make corpus-build          # build corpus/tools + tests (make test includes them)
+bash corpus/pipeline.sh    # resumable extract -> clean -> chunk -> qa -> convo
+./uenr --config config/uenr.ghana.toml tok-train
+./uenr --config config/uenr.ghana.toml prepare --phase all
+./uenr --config config/uenr.ghana.toml train --steps 200
+```
+
+The menu (item 23, "Ghana corpus") drives the same commands. Cloud runs pick
+the profile with `scripts/dispatch.sh pretrain -f uenr_config=config/uenr.ghana.toml`.

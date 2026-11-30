@@ -9,6 +9,11 @@ on:
         type: choice
         default: smoke
         options: [pipeline, smoke, bench, pretrain, sft, dpo, grpo, eval]
+      uenr_config:
+        description: "Config profile (e.g. config/uenr.ghana.toml)"
+        required: false
+        default: config/uenr.toml
+        type: string
       steps_pretrain:
         description: "Pretrain steps (1600 x 16384 = 26.2M tokens at batch 64)"
         required: false
@@ -56,6 +61,10 @@ env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   BATCH_SIZE: ${{ inputs.batch_size }}
   LR: ${{ inputs.lr }}
+  # Dataset/config profile: set UENR_CONFIG on dispatch (gh CLI or the
+  # Actions UI once exposed) to train on another corpus profile, e.g.
+  # UENR_CONFIG=config/uenr.ghana.toml for the Ghana Education Corpus.
+  UENR_CONFIG: ${{ inputs.uenr_config || 'config/uenr.toml' }}
 
 jobs:
   build:
@@ -115,7 +124,7 @@ jobs:
           grep -m1 'model name' /proc/cpuinfo
           free -h
           df -h
-          ./uenr config | tee /tmp/config.txt
+          ./uenr --config "$UENR_CONFIG" config | tee /tmp/config.txt
           {
             echo "### Runner topology"
             echo '```'
@@ -177,8 +186,8 @@ jobs:
       - name: Tokenize and prepare every phase
         run: |
           chmod +x uenr
-          ./uenr tok-train
-          ./uenr prepare --phase all
+          ./uenr --config "$UENR_CONFIG" tok-train
+          ./uenr --config "$UENR_CONFIG" prepare --phase all
       - uses: actions/upload-artifact@v4
         with:
           name: prepared-train
@@ -405,7 +414,7 @@ jobs:
           done
           [ -n "$MODEL" ] || { echo "error: no checkpoint release available for eval" >&2; exit 1; }
           echo "evaluating $MODEL"
-          ./uenr eval --load "$MODEL" --config config/uenr.toml --batches 4 --seq 256
+          ./uenr eval --load "$MODEL" --config ${UENR_CONFIG:-config/uenr.toml} --batches 4 --seq 256
 
   # Dedicated AVX1-vs-AVX2 benchmark.  Runs on a fresh runner; no long
   # training and no checkpoint release is created.

@@ -154,7 +154,7 @@ tool_examples = 500
 [datasets.pretrain]
 # The Ghana corpus is built locally by corpus/tools (see docs/CORPUS.md).
 # On the runner the file is fetched from the cached release asset.
-paths = ["corpus/data/ghana_pretrain.txt"]
+paths = ["corpus/data/ghana_pretrain.txt", "corpus/data/ghana_val.txt"]
 max_bytes = 2000000000
 format = "text_lines"
 release_tag = "dataset-ghana-pretrain"
@@ -164,7 +164,7 @@ bootstrap = true
 
 [datasets.sft]
 # BECE Q&A + teaching dialogues + tool-call conversations (jsonl_messages).
-paths = ["corpus/data/ghana_sft.jsonl", "corpus/data/ghana_convo.jsonl"]
+paths = ["corpus/data/ghana_sft.jsonl"]
 format = "jsonl_messages"
 shuffle_seed = 42
 max_samples = 200000

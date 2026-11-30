@@ -32,7 +32,8 @@ static char *slurp(const char *p) {
 }
 
 int main(void) {
-    system("mkdir -p build/test-corpus/raw/x build/test-corpus/out build/test-corpus/state");
+    /* fresh sandbox every run: stale .done markers would skip stages */
+    system("rm -rf build/test-corpus && mkdir -p build/test-corpus/raw/x build/test-corpus/out build/test-corpus/state");
 
     /* raw doc: repeated header on every page, page numbers, ligature,
      * hyphen-broken word, form-feed pages */

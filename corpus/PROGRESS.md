@@ -25,14 +25,14 @@
        (MCQ distractor pairs), `ghcorpus grpo` (prompt-only), `ghcorpus convo`
        (multi-turn teaching dialogues + `<|tool_call|>` conversations).
        Commit.
-6. [~] Stage M — `corpus/manifest.json` provenance + `corpus stats` report;
+6. [x] Stage M — `corpus/manifest.json` provenance + `corpus stats` report;
        commit samples (small) for review.
-7. [ ] Integration: `config/uenr.ghana.toml`, Makefile targets, menu items,
+7. [x] Integration: `config/uenr.ghana.toml`, Makefile targets, menu items,
        docs/CORPUS.md + index/DATASETS/CHANGELOG/README updates. Commit.
-8. [ ] Tests: `tests/test_ghcorpus.c` + full `make check` green. Commit.
-9. [ ] End-to-end: `tok-train && prepare && train --steps 50` on the new
+8. [x] Tests: `tests/test_ghcorpus.c` + full `make check` green. Commit.
+9. [x] End-to-end: `tok-train && prepare && train --steps 50` on the new
        corpus (loss decreasing); pipeline resume test. Commit.
-10. [ ] Cleanup caches, verify no tokens/blobs staged, push to GitHub,
+10. [~] Cleanup caches, verify no tokens/blobs staged, push to GitHub,
        dispatch cloud pretrain with the ghana profile. Final report.
 
 ## Notes / decisions
@@ -50,3 +50,12 @@
   57,436 dups removed). qa -> 597 SFT / 576 DPO / 307 GRPO from 20 docx Q&A
   files. convo -> 5,000 dialogues (1,000 tool-call). WASSCE IS Q&A PDFs are
   image scans (no text) - already covered by pretrain extraction.
+
+- 2026-11-30 13:1x — Full local pipeline verified on the rebuilt corpus:
+  pretrain 40 steps (loss 7.39 -> 6.66), sft 15 (ema 6.21), dpo 10 (margin
+  growing, acc 1.00), eval runs (ppl ~1047 on a 40-step model — expected for
+  this scale). Crash-safe resume verified (SIGTERM at step 20 -> resume).
+- SFT merged: ghana_sft.jsonl = qa (606) + convo (5000) = 5,606 lines, single
+  config path so runner bootstrap stays simple.
+- Workflow/dispatch are UENR_CONFIG-aware; ghana assets uploaded to
+  dataset-ghana-* releases (pretrain/val/sft/dpo/grpo).

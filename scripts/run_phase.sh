@@ -11,7 +11,7 @@ set -euo pipefail
 PHASE=${1:?phase}
 STEPS=${2:-20}
 REPO=${GITHUB_REPOSITORY:-michaelowusuntim6/project_uenr}
-CFG=config/uenr.toml
+CFG=${UENR_CONFIG:-config/uenr.toml}
 BIN=./uenr
 TAG="${PHASE}-checkpoint"
 CKPT="checkpoints/${PHASE}.bin"
