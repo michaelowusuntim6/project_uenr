@@ -22,6 +22,7 @@ are focused references for deeper dives.
 - [CONFIG.md](CONFIG.md) — every TOML field.
 - [TOKENIZER.md](TOKENIZER.md) — byte-level BPE, sanitizer, chat/tool template.
 - [DATASETS.md](DATASETS.md) — per-phase formats, examples and the TOML-driven fetch recipe.
+- [CORPUS.md](CORPUS.md) — the Ghana Education Corpus: resumable build in corpus/, provenance, formats.
 - [TRAINING.md](TRAINING.md) — pretrain, SFT, DPO, GRPO (linear pipeline),
   retired methods, memory modes, logging, resume.
 - [MOE.md](MOE.md) — routing, dispatch, auxiliary loss, gradients.

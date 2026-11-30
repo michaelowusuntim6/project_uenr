@@ -214,3 +214,12 @@ workflow never runs Python or reads parquet.
 
 These are the datasets used by the current full run; override any of them in
 the TOML and the next workflow dispatch follows the new recipe.
+
+
+## Ghana Education Corpus profile
+
+`config/uenr.ghana.toml` points every phase at the locally built Ghana
+Education Corpus (English-only MoE/NaCCA textbooks + BECE/WASSCE past
+questions + teaching/tool-call dialogues). See [CORPUS.md](CORPUS.md) for
+the build and `corpus/PROGRESS.md` for the checklist. The files are cached
+as release assets `dataset-ghana-pretrain/sft/dpo/rl` for cloud runs.

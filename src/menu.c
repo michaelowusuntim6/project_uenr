@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include "uenr/uenr.h"
 
-#define MENU_N 23
+#define MENU_N 24
 
 static void chdir_to_exe(void) {
     char path[PATH_MAX];
@@ -126,7 +126,8 @@ static void print_menu(void) {
     printf("  20. Clean build artifacts\n");
     printf("  21. End-to-end smoke test (temporary directory)\n");
     printf("  22. Cloud / GitHub trainer (auth, dispatch, releases)\n");
-    printf("  23. Exit\n");
+    printf("  23. Ghana corpus (build/resume, stats, train on the textbook corpus)\n");
+    printf("  24. Exit\n");
     printf("==============================================================\n");
     printf("choice> ");
     fflush(stdout);
@@ -159,6 +160,91 @@ static void env_check(void) {
     }
 }
 
+
+static void corpus_menu(void) {
+    for (;;) {
+        printf("\n");
+        printf("==============================================================\n");
+        printf("  Ghana corpus (English textbook corpus, resumable build)\n");
+        printf("--------------------------------------------------------------\n");
+        printf("   1. Build / resume corpus (extract, clean, chunk, QA, dialogues)\n");
+        printf("   2. Corpus stats\n");
+        printf("   3. Train tokenizer (Ghana profile)\n");
+        printf("   4. Prepare all phases (Ghana profile)\n");
+        printf("   5. Pretrain (Ghana profile)\n");
+        printf("   6. SFT (Ghana profile)\n");
+        printf("   7. DPO (Ghana profile)\n");
+        printf("   8. GRPO (Ghana profile)\n");
+        printf("   9. Evaluate (Ghana profile)\n");
+        printf("  10. Inference / chat (Ghana profile)\n");
+        printf("  11. Back to main menu\n");
+        printf("==============================================================\n");
+        printf("choice> ");
+        fflush(stdout);
+        char line[64];
+        if (!fgets(line, sizeof(line), stdin)) return;
+        int c = atoi(line);
+        char cmd[1024];
+        switch (c) {
+            case 1: run("make corpus-run"); break;
+            case 2: run("make corpus-stats"); break;
+            case 3: run("./uenr --config config/uenr.ghana.toml tok-train"); break;
+            case 4: run("./uenr --config config/uenr.ghana.toml prepare --phase all"); break;
+            case 5: {
+                int n = ask_steps();
+                int rs = ask_yn("Resume newest checkpoint");
+                if (n) snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml train --steps %d%s", n,
+                    rs ? " --resume" : "");
+                else snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml train%s", rs ? " --resume" : "");
+                run(cmd);
+                break;
+            }
+            case 6: {
+                int n = ask_steps();
+                if (n) snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml sft --steps %d --load checkpoints/model.bin", n);
+                else snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml sft --load checkpoints/model.bin");
+                run(cmd);
+                break;
+            }
+            case 7: {
+                int n = ask_steps();
+                if (n) snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml dpo --steps %d --load checkpoints/sft.bin --ref checkpoints/model.bin", n);
+                else snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml dpo --load checkpoints/sft.bin --ref checkpoints/model.bin");
+                run(cmd);
+                break;
+            }
+            case 8: {
+                int n = ask_steps();
+                if (n) snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml grpo --steps %d --load checkpoints/dpo.bin --ref checkpoints/model.bin", n);
+                else snprintf(cmd, sizeof(cmd),
+                    "./uenr --config config/uenr.ghana.toml grpo --load checkpoints/dpo.bin --ref checkpoints/model.bin");
+                run(cmd);
+                break;
+            }
+            case 9:
+                run("./uenr --config config/uenr.ghana.toml eval --load checkpoints/grpo.bin");
+                break;
+            case 10: {
+                UenrConfig cfg;
+                if (uenr_config_load("config/uenr.ghana.toml", &cfg) == UENR_OK)
+                    uenr_infer_chat(&cfg, NULL, 0, 0);
+                else
+                    printf("cannot load config\n");
+                break;
+            }
+            case 11: return;
+            default: printf("invalid choice\n"); break;
+        }
+        pause_enter();
+    }
+}
 
 static void cloud_menu(void) {
     for (;;) {
@@ -344,6 +430,9 @@ int main(void) {
             cloud_menu();
             break;
         case 23:
+            corpus_menu();
+            break;
+        case 24:
             printf("bye.\n");
             return 0;
         }

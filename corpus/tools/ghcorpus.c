@@ -346,8 +346,8 @@ static int clean_one(const char *in_path, const char *out_path) {
         if (fin.s[i] == '-' && i + 1 < fin.n && fin.s[i + 1] == '\n') {
             size_t j = i + 2;
             if (j < fin.n && (islower((unsigned char)fin.s[j]) || isdigit((unsigned char)fin.s[j]))) {
-                buf_putc(&fin2, '-');
-                continue; /* drop the newline, keep hyphen */
+                i++; /* drop the hyphen AND the newline: docu-\nmented -> documented */
+                continue;
             }
         }
         buf_putc(&fin2, fin.s[i]);
@@ -529,7 +529,8 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
             const char *ls = text + pos;
             trim_line(&ls, &ln);
             if (ln == 0) {
-                /* paragraph boundary */
+                /* paragraph boundary: below-min paragraphs are kept and
+                   merged into the next one (headings + short facts survive) */
                 if (cur.n >= 300) {
                     Buf key = {0}; norm_key(cur.s, cur.n, &key);
                     uint64_t h = fnv1a(key.s, key.n);
@@ -545,9 +546,7 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
                         chunks++;
                     } else dups++;
                     buf_free(&key); buf_free(&cur);
-                } else if (cur.n > 0) {
-                    buf_free(&cur);
-                }
+                } /* else: keep accumulating (merge short paragraphs forward) */
             } else {
                 if (cur.n) buf_putc(&cur, ' ');
                 buf_reserve(&cur, ln);
@@ -568,6 +567,30 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
             pos = e + 1;
         }
         (void)line;
+        /* flush the trailing buffer: never lose the last paragraphs */
+        if (cur.n >= 40) {
+            for (size_t i = 0; i < cur.n; i++)
+                if (cur.s[i] == '\n') cur.s[i] = ' ';
+            const char *cs = cur.s;
+            size_t cn = cur.n;
+            trim_line(&cs, &cn);
+            if (cn >= 40) {
+                Buf key = {0};
+                norm_key(cs, cn, &key);
+                uint64_t h = fnv1a(key.s, key.n);
+                if (!slot_seen(slots, nslots, h)) {
+                    Buf *dst = is_val ? &val : &train;
+                    buf_reserve(dst, cn + 1);
+                    memcpy(dst->s + dst->n, cs, cn);
+                    dst->n += cn;
+                    dst->s[dst->n] = 0;
+                    buf_putc(dst, '\n');
+                    if (is_val) val_chunks++;
+                    chunks++;
+                } else dups++;
+                buf_free(&key);
+            }
+        }
         buf_free(&cur);
         free(text);
         if ((fi & 63) == 0) fprintf(stderr, "chunk: %zu/%zu files\r", fi, fn_);
@@ -812,7 +835,7 @@ static int cmd_qa(const char *qa_dir, const char *sft_out, const char *dpo_out, 
             if (!sec->nq) continue;
             int answered = 0;
             for (int q = 0; q < sec->nq; q++) if (sec->q[q].has_ans) answered++;
-            if (answered < 3) {
+            if (answered < 1) {
                 /* prompt-only (GRPO) */
                 for (int q = 0; q < sec->nq; q++) {
                     Mcq *m = &sec->q[q];
@@ -943,10 +966,6 @@ static const char *FOLLOW[] = {
     "Can you give me one practice question on %s?",
     "What mistake do students often make with %s?",
     "How does %s appear in the BECE?",
-};
-static const char *PRACTICE_FMT[] = {
-    "Here is one: %s. Work it out and tell me your answer. Take your time.",
-    "Try this one: %s. Show me how you would start.",
 };
 static const char *CALCQ_FMT[] = {
     "What is %d + %d?", "Please compute %d x %d for me.",

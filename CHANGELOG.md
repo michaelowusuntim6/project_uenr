@@ -4,6 +4,24 @@ All notable changes to UENR are documented here.
 The format follows a human-readable Keep-a-Changelog style; versions use
 Semantic Versioning once the public API stabilizes.
 
+## [Unreleased] - Ghana Education Corpus
+
+### Added
+- `corpus/`: resumable build of the Ghana Education Corpus (English-only)
+  from official MoE/NaCCA publications and BECE/WASSCE past questions:
+  `tools/ghcorpus.c` (clean/chunk/qa/convo/stats, libc-only),
+  `tools/extract.sh`, `tools/clean_all.sh`, `tools/convert_docx.sh`,
+  `tools/manifest.py`, `pipeline.sh`, `manifest.json`, `PROGRESS.md`.
+- `config/uenr.ghana.toml`: full profile (16k vocab, corpus paths,
+  release tags `dataset-ghana-*`); validated by `./uenr --config ... config`.
+- `make corpus-build|corpus-run|corpus-stats`; menu item 23 (Ghana corpus
+  submenu: build/resume, stats, and every training phase on the profile).
+- `tests/test_ghcorpus.c`; docs: `docs/CORPUS.md` + index/DATASETS updates.
+- Measured corpus: 1,379 English PDFs cleaned (194 MB raw) -> 121.6 MB
+  train / 5.9 MB document-held-out val text (~32M tokens), 5,597 SFT
+  messages (1,000 tool-call), 576 examiner-distractor DPO pairs,
+  307 GRPO prompts.
+
 ## [Unreleased]
 
 - **Plain-text workflow monitor:** `scripts/watch_run.sh` replaces the
