@@ -67,3 +67,7 @@ build-prof/
 # Python bytecode from install.py
 __pycache__/
 *.pyc
+
+# Ghana corpus build artifacts (keep tools + samples, ignore bulk data)
+corpus/data/
+corpus/state/
