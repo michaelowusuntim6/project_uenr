@@ -297,12 +297,15 @@ static int clean_one(const char *in_path, const char *out_path) {
             trim_line(&ls, &ln);
             if (!ln) { q = le + 1; continue; }
             nonblank_idx++;
-            if (is_pageno(ls)) continue;
+            if (is_pageno(ls)) { q = le + 1; continue; }
             if (ln && nonblank_idx <= 2) {
                 /* first two nonblank lines: check hf membership */
                 uint64_t h = fnv1a(ls, ln);
                 int slot;
-                if (hitem_find(hf, nhf, h, &slot) && hf[slot].count >= min_repeats) continue;
+                if (hitem_find(hf, nhf, h, &slot) && hf[slot].count >= min_repeats) {
+                    q = le + 1;
+                    continue;
+                }
                 (void)first_a; (void)first_b; (void)last_a; (void)last_b; (void)pno;
             }
             buf_reserve(&out, ln + 1);
@@ -364,6 +367,12 @@ static int clean_one(const char *in_path, const char *out_path) {
 }
 
 static int cmd_clean(const char *raw_dir, const char *out_dir, const char *state_dir) {
+    struct stat st0;
+    if (stat(raw_dir, &st0) == 0 && S_ISREG(st0.st_mode)) {
+        /* single-file mode: clean_one directly (state_dir unused) */
+        ensure_parent(out_dir);
+        return clean_one(raw_dir, out_dir) == 0 ? 0 : 1;
+    }
     /* walk raw_dir recursively, mirror into out_dir, markers in state_dir */
     char state_c[512], state_q[512], state_e[512];
     snprintf(state_c, sizeof state_c, "%s/clean", state_dir);

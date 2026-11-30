@@ -15,17 +15,17 @@
 2. [x] Stage E — extraction: `pdftotext` over the English-selected PDF tree
        (Ghanaian-language/French/Arabic/Spanish folders dropped), 4-way
        parallel, `.done` markers per file, resumable. Commit.
-3. [ ] Stage C — `ghcorpus clean`: ligatures, hyphenation, headers/footers,
+3. [x] Stage C — `ghcorpus clean`: ligatures, hyphenation, headers/footers,
        page numbers, whitespace. Commit.
-4. [ ] Stage D — `ghcorpus dedup` + `ghcorpus chunk`: exact+near dup removal,
+4. [x] Stage D — `ghcorpus dedup` + `ghcorpus chunk`: exact+near dup removal,
        paragraph-boundary chunking -> `data/ghana_pretrain.txt` (text_lines).
        Held-out eval split by document id. Commit.
-5. [ ] Stage Q — docx past-questions -> text (libreoffice headless, one-off);
+5. [x] Stage Q — docx past-questions -> text (libreoffice headless, one-off);
        `ghcorpus sft` (jsonl_messages: BECE/WASSCE Q&A + schemes), `ghcorpus dpo`
        (MCQ distractor pairs), `ghcorpus grpo` (prompt-only), `ghcorpus convo`
        (multi-turn teaching dialogues + `<|tool_call|>` conversations).
        Commit.
-6. [ ] Stage M — `corpus/manifest.json` provenance + `corpus stats` report;
+6. [~] Stage M — `corpus/manifest.json` provenance + `corpus stats` report;
        commit samples (small) for review.
 7. [ ] Integration: `config/uenr.ghana.toml`, Makefile targets, menu items,
        docs/CORPUS.md + index/DATASETS/CHANGELOG/README updates. Commit.
@@ -44,3 +44,9 @@
 - Corpus build is fully offline; only the final push + cloud dispatch use network.
 - Sudo password provided by user (1) if package installs are ever needed.
 - Cloud smoke dispatched early: run 46400432094 (validates runner path).
+
+- Update 11:50 GMT: clean fixed two non-advancing-loop bugs (header/pageno skip);
+  all 1379 files cleaned. chunk -> 111,549 chunks (121.6MB train / 5.9MB val,
+  57,436 dups removed). qa -> 597 SFT / 576 DPO / 307 GRPO from 20 docx Q&A
+  files. convo -> 5,000 dialogues (1,000 tool-call). WASSCE IS Q&A PDFs are
+  image scans (no text) - already covered by pretrain extraction.
