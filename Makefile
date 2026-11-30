@@ -35,7 +35,25 @@ LIB     := $(BUILD)/libuenr.a
 TESTS   := $(patsubst tests/%.c,$(BUILD)/tests/%,$(wildcard tests/test_*.c))
 DEPS    := $(OBJ:.o=.d) $(BUILD)/main.d $(BUILD)/menu.d $(TESTS:=.d)
 
-.PHONY: all clean bench test check tools lto pgo-gen pgo-use native check-isa smoke
+.PHONY: all clean bench test check tools lto pgo-gen pgo-use native check-isa smoke corpus corpus-build corpus-run corpus-stats
+
+# --- Ghana education corpus (corpus/tools, libc only) -------------------
+GHCC     ?= gcc
+GHFLAGS  ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation
+GH_OUT   ?= corpus/tools/ghcorpus
+
+corpus-build:
+	$(GHCC) $(GHFLAGS) corpus/tools/ghcorpus.c -o $(GH_OUT)
+
+# Resumable end-to-end corpus build (extraction -> clean -> chunk -> qa ->
+# convo -> manifest). Safe to re-run after a reboot: every stage skips
+# completed work via markers.
+corpus-run: corpus-build
+	bash corpus/pipeline.sh
+
+corpus-stats: corpus-build
+	$(GH_OUT) stats corpus/data/ghana_pretrain.txt corpus/data/ghana_val.txt corpus/data/ghana_sft.jsonl corpus/data/ghana_dpo.jsonl corpus/data/ghana_grpo.jsonl corpus/data/ghana_convo.jsonl
+	@python3 corpus/tools/manifest.py || true
 
 all: $(OUT) $(MENU_OUT)
 
