@@ -32,7 +32,7 @@
 8. [x] Tests: `tests/test_ghcorpus.c` + full `make check` green. Commit.
 9. [x] End-to-end: `tok-train && prepare && train --steps 50` on the new
        corpus (loss decreasing); pipeline resume test. Commit.
-10. [~] Cleanup caches, verify no tokens/blobs staged, push to GitHub,
+10. [x] Cleanup caches, verify no tokens/blobs staged, push to GitHub,
        dispatch cloud pretrain with the ghana profile. Final report.
 
 ## Notes / decisions
@@ -59,3 +59,8 @@
   config path so runner bootstrap stays simple.
 - Workflow/dispatch are UENR_CONFIG-aware; ghana assets uploaded to
   dataset-ghana-* releases (pretrain/val/sft/dpo/grpo).
+- 2026-11-30 14:0x — Pushed to GitHub (52c5da9, HEAD). Cloud pretrain
+  dispatched on the ghana profile (run 46427762186, 1200 steps):
+  build/diagnostic/dataset-restore/prepare all green, pretrain running on
+  the runner; checkpoint publishes to the pretrain-checkpoint release on
+  completion. Nothing further needs the laptop.
