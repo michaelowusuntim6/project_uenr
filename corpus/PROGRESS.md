@@ -64,3 +64,16 @@
   build/diagnostic/dataset-restore/prepare all green, pretrain running on
   the runner; checkpoint publishes to the pretrain-checkpoint release on
   completion. Nothing further needs the laptop.
+- 2026-12-01 16:5x — Full cloud chain ran on the ghana profile:
+  pretrain 1200 steps (train loss 3.56), sft 300 (ema 0.03), dpo 300
+  (final acc 0.00 — margin blow-up; retried 120 steps lr 2e-4: acc 1.00,
+  loss 0.021), grpo 174 (reward 0.59->0.68), eval (grpo ckpt: ppl 49k).
+  BUT held-out val degrades with pretrain length (40-step smoke: 6.15 /
+  ppl 470 at 32k val tokens; 1200-step run: 10.2 / ppl 27k) — the tiny
+  MoE overfits document-level patterns at peak lr 1.4e-3, and grpo
+  (pol_loss ~8) damaged the LM further (76% 3-gram repeats, gibberish).
+- Corrective run dispatched: pretrain 1200 steps at lr 5e-4 (run
+  46697288378). Babysitter re-chains sft 400 / dpo 120 lr 2e-4 and skips
+  grpo; sft/dpo/grpo checkpoints from the lr-1.4e-3 chain are NOT chat
+  quality and should be superseded by the corrective chain.
+- Dataset published: https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus
