@@ -78,7 +78,7 @@ layers = 4
 heads = 6
 kv_heads = 1
 head_dim = 32
-ffn = 277                 # shared/dense expert intermediate width
+ffn = 192                 # shared/dense expert intermediate width
 rms_eps = 1.0e-6
 rope_theta = 1000000.0
 rope_scale = 1.0
@@ -113,7 +113,7 @@ flash_attn = false
 
 [moe]
 enabled = true
-num_experts = 24
+num_experts = 8
 experts_per_tok = 1
 expert_ffn = 128
 shared_expert = true
@@ -228,7 +228,7 @@ max_steps = 20000
 lr = 1.41e-3
 min_lr = 5.0e-5
 warmup_steps = 20
-weight_decay = 0.1
+weight_decay = 0.2
 beta1 = 0.9
 beta2 = 0.999
 adam_eps = 1.0e-8
