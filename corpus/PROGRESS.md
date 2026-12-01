@@ -77,3 +77,16 @@
   grpo; sft/dpo/grpo checkpoints from the lr-1.4e-3 chain are NOT chat
   quality and should be superseded by the corrective chain.
 - Dataset published: https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus
+- 2026-12-01 22:0x — FINAL cloud outcome. Fresh 1200-step pretrain at
+  lr 5e-4 (run 46713235175): train loss ~4.0, held-out val 9.38 / ppl
+  11.9k at 32k tokens (vs 10.2 for the lr-1.4e-3 run; 40-step smoke model
+  stays best at 6.15 / ppl 470). Local SFT(13) on the fresh base still
+  produces near-gibberish. CONCLUSION: corpus + pipeline are sound, but
+  the 8.5M-param 24-expert MoE profile overfits document-level patterns
+  under long training and cannot yet produce coherent English at this
+  compute scale. Needed (not LR tweaks): weight decay/dropout, larger or
+  denser model, more epochs of compute, or bigger val for stable signal.
+  Best checkpoints on GitHub releases: pretrain-checkpoint (fresh, lr
+  5e-4) > the old lr-1.4e-3 chain (sft/dpo superseded; grpo damaged the
+  LM and must not be used). Dataset: huggingface.co/datasets/
+  michaelowusuntim6/ghana-education-corpus. Babysitter task retired.
