@@ -77,7 +77,7 @@ Semantic Versioning once the public API stabilizes.
 - **GitHub orchestration:** `./uenr-menu` option 22 opens a 9-choice
   Cloud / GitHub submenu (auth, token, run status, pipeline/smoke/bench
   dispatch, checkpoint cleanup). `scripts/dispatch.sh` modes are now
-  `pipeline|smoke|bench|pretrain|sft|dpo|grpo|eval`.
+  `pipeline|smoke|bench|pretrain|sft|dpo|eval`.
 - **GitHub orchestration (earlier iteration):** the Cloud / GitHub submenu
   added authentication, run status, dispatch and release cleanup. `scripts/dispatch.sh` and
   `scripts/cleanup_releases.sh` expose the same actions from a shell.
@@ -92,7 +92,7 @@ Semantic Versioning once the public API stabilizes.
   dataset caches; v0.1.0 is never touched.
 - **Cloud config tuned:** batch_size 16→64, grad_accum 2→1, LR 1.41e-3
   (sqrt scaling), pretrain default 1600 steps (26.2M tokens at 16,384
-  tokens/step); SFT 1000, DPO 600, GRPO 400.
+  tokens/step); SFT 1000, DPO 600.
   `batch_size` and `lr` are workflow_dispatch inputs. The earlier 5000-step
   figure assumed 2,048 tokens/step and would have been 82M tokens.
 - **AVX2 saturation of non-GEMM kernels:** attention AXPY/max, SwiGLU
@@ -124,7 +124,8 @@ Semantic Versioning once the public API stabilizes.
 - Per-phase, multi-dataset cloud pipeline: `[datasets.*]` config tables,
   `prepare --phase <name>`, C-only dataset and checkpoint conversion, stable
   dataset/checkpoint release caches, all four runner vCPUs, and workflow modes
-  for pretrain/SFT/LoRA/DPO/GRPO/PPO/reward/eval/full-core/full-rl/smoke.
+  for pretrain/SFT/LoRA/DPO/PPO/reward/eval/full-core/full-rl/smoke (GRPO
+  was removed from the workflow in a later iteration).
   The full smoke pipeline (13 jobs, all eight phases) passed twice on
   GitHub Actions on 2026-11-18; the second run reused the dataset assets and
   resumed pretrain from step 40 to 60.
@@ -149,7 +150,8 @@ or any third-party model runtime.
   formulas for exp/log/sin/cos/sigmoid/SiLU/tanh/GELU.
 - **Training pipeline**: byte-level BPE tokenizer, streaming data preparation,
   pretraining, SFT with correct autoregressive next-token labels, LoRA/QLoRA,
-  DPO, PPO and GRPO with a trainable pairwise reward model.
+  DPO, PPO and GRPO with a trainable pairwise reward model (GRPO later
+  removed from the pipeline).
 - **Optimizers and reliability**: AdamW, Adafactor, Muon and blockwise
   INT8-Adam; gradient clipping; optimizer state in checkpoints; crash-safe
   resume that discovers periodic checkpoints by header step even without a
@@ -171,7 +173,8 @@ or any third-party model runtime.
 - SFT labels are shifted to next-token prediction; truncation preserves the
   supervised assistant span.
 - DPO/PPO/GRPO gradients, PPO clipping and the reference-policy KL follow the
-  documented objectives, with finite-difference and directional tests.
+  documented objectives, with finite-difference and directional tests (GRPO
+  gradients verified before its removal from the pipeline).
 - Optimizer initialization is idempotent across checkpoint restore; a mismatched
   optimizer kind fails instead of silently dropping state.
 - Configuration parsing is strict: unknown sections/keys, malformed values and
@@ -182,7 +185,8 @@ or any third-party model runtime.
 ### Fixed
 
 - DPO preference-gradient direction, PPO/GRPO policy-gradient signs and
-  clipping regions, and the previously unused reference KL.
+  clipping regions (as historically shipped), and the previously unused
+  reference KL.
 - Adafactor/Muon state overwrite and leaks on resume.
 - SFT preparation leak; malformed preference-JSONL frees and buffer over-read.
 - Continuous/batched inference cleanup, prefix-cache initialisation and
@@ -198,8 +202,9 @@ or any third-party model runtime.
 - All 16 test executables pass under GCC, Clang, and ASan+UBSan.
 - `make check` passes build, tests, benchmarks and the ISA assertion.
 - `make smoke` exercises the full pipeline in a temporary directory, including
-  resume without a final checkpoint, SFT, eval, all inference modes, DPO, PPO,
-  GRPO and reward-model training.
+  resume without a final checkpoint, SFT, eval, all inference modes, DPO, PPO
+  and reward-model training (GRPO covered by the same suite before its
+  pipeline removal).
 
 ### Notes
 
