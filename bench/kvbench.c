@@ -19,7 +19,8 @@ int main(int argc, char **argv) {
     const char *simd = argc > 3 ? argv[3] : "auto";
     if (uenr_simd_configure(simd) != UENR_OK) return 2;
     UenrConfig cfg;
-    uenr_config_load("config/uenr.toml", &cfg);
+    const char *cf = getenv("UENR_CONFIG");
+    uenr_config_load(cf && *cf ? cf : "config/uenr.toml", &cfg);
     cfg.model.max_seq = P + steps + 8;
     UenrRng rng; uenr_rng_seed(&rng, 1);
     UenrModel m;

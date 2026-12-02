@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <string.h>
 
 static double now_s(void) {
     struct timespec ts;
@@ -43,9 +44,14 @@ int main(int argc, char **argv) {
     const char *simd = argc > 2 ? argv[2] : "auto";
     if (uenr_simd_configure(simd) != UENR_OK) return 2;
     int sizes[4] = { 64, 128, 256, 384 };
+    /* threads/pinning from env so the matrix can be measured (P5.1):
+     * UENR_BENCH_THREADS (default 2), UENR_BENCH_CPUS (default "0,2") */
+    int nt = getenv("UENR_BENCH_THREADS") ? atoi(getenv("UENR_BENCH_THREADS")) : 2;
+    int cpus[4] = { 0, 1, 2, 3 };
+    const char *cs = getenv("UENR_BENCH_CPUS");
+    if (cs) { int k = 0; char *p = strtok((char*)cs, ","); while (p && k < 4) { cpus[k++] = atoi(p); p = strtok(NULL, ","); } }
     UenrPool *pool = NULL;
-    int cpus[2] = { 0, 2 };
-    uenr_pool_init(&pool, 2, cpus, 2);
+    uenr_pool_init(&pool, nt, cpus, nt);
     UenrGemm g;
     if (uenr_gemm_init(&g, pool) != UENR_OK) return 1;
     printf("UENR gemmbench — simd=%s; measured laptop 2-core roof 67.8 GFLOP/s (33.9/core)\n",
