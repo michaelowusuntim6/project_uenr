@@ -104,11 +104,10 @@ Full pipeline (all are real, tested commands):
 ./uenr train --steps N            # pretrain
 ./uenr sft   --steps N            # assistant-only supervised finetune
 ./uenr dpo   --steps N            # direct preference optimization
-./uenr grpo  --steps N            # group-relative policy gradient
 ./uenr infer --prompt "..."       # generation (greedy/top-k/top-p)
 ./uenr infer --chat               # interactive chat
 ./uenr bench --size 256           # GEMM throughput vs measured roof
-scripts/train_pipeline.sh --short  # pretrain -> sft -> dpo -> grpo -> eval
+scripts/train_pipeline.sh --short  # pretrain -> sft -> dpo -> eval
 make test                         # full test suite
 make check                        # build + tests + benches + ISA verification
 make smoke                        # end-to-end pipeline in a temp directory
@@ -123,7 +122,7 @@ make smoke                        # end-to-end pipeline in a temp directory
 
 Training and evaluation run on GitHub Actions through
 `.github/workflows/train.yml`. Choose a mode (`pipeline`, `smoke`, `bench`,
-`pretrain`, `sft`, `dpo`, `grpo`, `eval`) and optional step/batch/LR
+`pretrain`, `sft`, `dpo`, `eval`) and optional step/batch/LR
 overrides from the Actions UI or the interactive launcher. `pipeline` runs
 the phases strictly in order, each loading the previous checkpoint. The workflow prepares phase-specific datasets, caches
 them as release assets, loads the previous phase checkpoint, and publishes a
@@ -185,9 +184,9 @@ The menu groups authentication, token setup, a plain-text live monitor
 - **Tokenizer**: handwritten byte-level BPE trainer + heap encoder + decoder,
   sanitizer, chat template, atomic tool-call markup.
 - **Training**: the supported linear pipeline is pretrain -> SFT -> DPO ->
-  GRPO -> eval. SFT uses autoregressive next-token labels (assistant content
-  and its `<end>` only); DPO and GRPO each load the previous checkpoint and a
-  frozen reference. LoRA/QLoRA, PPO and the learned reward model remain as
+  eval. SFT uses autoregressive next-token labels (assistant content
+  and its `<end>` only); DPO loads the previous checkpoint and a
+  frozen reference. LoRA/QLoRA and PPO remain as
   legacy research code but are not exposed by the CLI or menu.
   Custom epoch formula, adaptive cosine LR, plateau early stop, grad
   accumulation, clipping, AdamW/Adafactor/Muon/INT8-Adam, atomic checkpoints
@@ -266,8 +265,6 @@ and git-ignored.
   and INT8 is the default KV format (64 B/token, ~1.04× decode); a packed
   INT4 training base remains future work. The legacy QLoRA path is retained
   but unused.
-- GRPO uses the group-normalized advantage as baseline with no learned value
-  head, entropy bonus or GAE. The reference-policy KL is the single-sample k1
   estimator with a genuine gradient; the reward is a configurable
   length/format/repetition heuristic, not a human preference model. (The PPO
   implementation remains as legacy code.)
@@ -301,8 +298,10 @@ no separate NOTICE file is distributed.
 ## Ghana Education Corpus (English-only, 1.7k textbook-derived documents)
 
 A second training profile built from NaCCA/WAEC Ghanaian school materials:
-~30M tokens pretrain + 5,606 SFT dialogues + 585 DPO pairs + 174 GRPO prompts.
-See [docs/CORPUS.md](docs/CORPUS.md) for design and provenance.
+~24M tokens pretrain (near-duplicate-free v2) + 5,606 SFT dialogues + 585
+DPO pairs. Published at
+https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus;
+see [docs/CORPUS.md](docs/CORPUS.md) for design and provenance.
 
 ```sh
 make corpus-build          # build corpus/tools + tests (make test includes them)
@@ -312,5 +311,5 @@ bash corpus/pipeline.sh    # resumable extract -> clean -> chunk -> qa -> convo
 ./uenr --config config/uenr.ghana.toml train --steps 200
 ```
 
-The menu (item 23, "Ghana corpus") drives the same commands. Cloud runs pick
+The menu (item 22, "Ghana corpus") drives the same commands. Cloud runs pick
 the profile with `scripts/dispatch.sh pretrain -f uenr_config=config/uenr.ghana.toml`.
