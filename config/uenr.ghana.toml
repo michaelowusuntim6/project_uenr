@@ -73,9 +73,13 @@ huge_pages = false
 [model]
 vocab_size = 16384
 # C=128/FF=128 chosen by measurement (REBUILD_PLAN P5.2, 2026-12-02):
-# active weights ~2.9 MB fit the 3 MB L3 — 30-step A/B on the deduped
-# corpus measured 669 tok/s (C=128) vs 418 tok/s (C=192; 4.3 MB active
-# spills L3). Total 4.02M params, 0.55M active.
+# 30-step A/B on the deduped corpus measured 669 tok/s (C=128) vs 533
+# (C=160) vs 418 (C=192). Mechanism (sub-agent C review): the step is
+# FLOP-bound at a flat ~10.6 GFLOP/s across all three shapes, and ~80%
+# of step FLOPs are the C-scaled tied-embedding logits GEMM — so the
+# 1.6x win is fewer active FLOPs, not L3 fit (the embedding + logits
+# working set exceeds the 3 MB L3 in every variant). Total 4.02M
+# params, 0.55M active.
 hidden = 128
 layers = 4
 heads = 4
