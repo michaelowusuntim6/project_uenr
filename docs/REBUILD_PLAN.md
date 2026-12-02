@@ -25,7 +25,7 @@
   (DeepSeek V4.1 Flash 1017) both present, appOwnedSubagents=true.
 
 ## Phase 0 — Plan & baselines
-- [ ] P0.1 This file created and committed with baselines above.
+- [x] P0.1 This file created and committed with baselines above.
 
 ## Phase 1 — Near-duplicate removal (MinHash/LSH) in ghcorpus
 - [ ] P1.1 Read current chunk/dedup code path in `corpus/tools/ghcorpus.c`.
