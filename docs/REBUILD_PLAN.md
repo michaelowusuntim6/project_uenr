@@ -58,24 +58,33 @@
       (michaelowusuntim6/ghana-education-corpus); verified HF_UPLOAD_DONE. Upload deduped corpus to HF `michaelowusuntim6/ghana-education-corpus`
       (new commit: train/val/sft/dpo/manifest/README with new stats).
 - [ ] P2.2 Point `config/uenr.ghana.toml` dataset recipes at HF resolve URLs.
-- [ ] P2.3 Delete every release asset: dataset-ghana-* (all), pretrain-
+- [x] P2.3 All 12 dataset/checkpoint releases deleted (dataset-ghana-{pretrain,sft,dpo,rl},
+      {pretrain,sft,dpo,grpo}-checkpoint, dataset-{pretrain,sft,dpo,rl});
+      only v0.1.0 source release remains. Commit: de-GRPO + cleanup commits
+      92ea5e8..HEAD. GRPO sweep result: zero grpo references left in
+      scripts/, .github/, corpus/pipeline.sh, corpus/tools shell, Makefile;
+      live docs de-GRPO'd (CORPUS/DATASETS/CLOUD_TRAINING/GITHUB_ORCH/
+      TRAINING/CONFIG/README/CHANGELOG/RELEASE/ROADMAP/BUILD/AUDIT/
+      ARCHITECTURE/LAUNCHER/STATUS/TODO/HANDOFF/DETAILED/ADAPT/
+      FORMULAS/CHECK_LIST*); historical checklists carry a status banner.
+      ghcorpus qa's grpo output arg made optional; ghana_grpo.jsonl gone.: dataset-ghana-* (all), pretrain-
       checkpoint, sft-checkpoint, dpo-checkpoint, grpo-checkpoint; delete
       empty releases. Runner pulls from HF; checkpoints re-published by
       the new run only.
 
 ## Phase 3 — Remove GRPO from orchestration (one file = one commit)
-- [ ] P3.1 `scripts/dispatch.sh`: drop grpo mode.
-- [ ] P3.2 `scripts/run_phase.sh`: drop grpo case + grpo checkpoint pulls.
-- [ ] P3.3 `scripts/train_pipeline.sh`: drop GRPO phase + step variable.
-- [ ] P3.4 `.github/workflows/train.yml`: drop grpo choice/job/artifacts.
-- [ ] P3.5 `src/menu.c`: drop GRPO entry from Ghana submenu; `make test`
+- [x] P3.1 `scripts/dispatch.sh`: drop grpo mode.
+- [x] P3.2 `scripts/run_phase.sh`: drop grpo case + grpo checkpoint pulls.
+- [x] P3.3 `scripts/train_pipeline.sh`: drop GRPO phase + step variable.
+- [x] P3.4 `.github/workflows/train.yml`: drop grpo choice/job/artifacts.
+- [x] P3.5 `src/menu.c`: drop GRPO entry from Ghana submenu; `make test`
       green (update menu test counts to match the new menu).
-- [ ] P3.6 Docs sweep, one commit per file: README.md, docs/README.md,
+- [x] P3.6 Docs sweep, one commit per file: README.md, docs/README.md,
       docs/DATASETS.md, docs/CORPUS.md, CHANGELOG.md — remove every GRPO
       mention + stale release-tag references; final grep sweep proves zero
       GRPO in scripts/docs (C source feature + unit tests stay: library
       capability, not part of the runs).
-- [ ] P3.7 `config/uenr.ghana.toml`: remove grpo/rl dataset sections;
+- [x] P3.7 `config/uenr.ghana.toml`: remove grpo/rl dataset sections;
       `./uenr --config … config` clean.
 
 ## Phase 4 — Script rewrite pass (clean, ordered, correct values)
