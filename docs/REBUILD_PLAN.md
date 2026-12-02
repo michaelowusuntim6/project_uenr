@@ -40,7 +40,7 @@
 - [x] P1.5 (qa/dpo outputs are question-driven, unchanged by chunk dedup — no regen needed)
 - [ ] P1.5-regen (dropped) `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
       regenerate qa/dpo files; rebuild merged `ghana_sft.jsonl`.
-- [x] P1.6-pending-review Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
+- [ ] P1.6 Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
       correctness review of the MinHash code; fix anything real found.
 
 ## Phase 2 — HF dataset refresh + release cleanup
