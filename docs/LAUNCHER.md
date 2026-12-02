@@ -12,11 +12,10 @@ action. Press Enter after each action to continue.
  5. Benchmarks (GEMM vs measured roof)
  6. Train the BPE tokenizer
  7. Prepare dataset (train/val/SFT/pairs)
- 8. Run training pipeline (pretrain -> SFT -> DPO -> GRPO -> eval)
+ 8. Run training pipeline (pretrain -> SFT -> DPO -> eval)
  9. Pretrain
 10. Supervised finetune (SFT)
 11. DPO preference tuning (loads SFT)
-12. GRPO group-relative tuning (loads DPO)
 13. Evaluate (val loss/ppl + generation metrics)
 14. Inference / chat
 15. Batched inference from a prompt file
@@ -45,10 +44,10 @@ action. Press Enter after each action to continue.
   per phase. It calls `scripts/train_pipeline.sh`, stops at the first failure,
   and each phase loads the previous phase's checkpoint.
 - **9–12** run one phase: pretrain, SFT (loads pretrain), DPO (loads SFT,
-  pretrain reference), GRPO (loads DPO, pretrain reference). Each fails with
+  pretrain reference). Each fails with
   an actionable message if its input checkpoint is missing.
 - **13** runs eval and picks the newest available final checkpoint in the
-  order GRPO -> DPO -> SFT -> pretrain.
+  order DPO -> SFT -> pretrain.
 - **14** calls the inference chat **in-process** so the menu and chat share one
   stdin buffer (a `system()` child would lose piped input to the parent's
   stdio buffer). Type lines; an empty line exits the chat and returns to the

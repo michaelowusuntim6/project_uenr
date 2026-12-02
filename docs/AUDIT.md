@@ -48,7 +48,7 @@ We keep the *blocking idea* and re-derive the microkernel for mul+add on ports 0
 
 **What it is.** A compact PyTorch/HuggingFace training stack for a ~64M-parameter
 Qwen3-aligned LLM, designed to be trainable on one consumer GPU. It ships the model
-definition plus the full finetuning family (SFT, LoRA, DPO, PPO, GRPO, distillation).
+definition plus the finetuning family (SFT, LoRA, DPO; PPO/GRPO legacy research).
 
 **The model we are actually rebuilding** (from `model/model_minimind.py`,
 `MiniMindConfig`):

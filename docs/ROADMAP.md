@@ -11,7 +11,7 @@
 - Sparse MoE: top-1 routing, shared expert, aux loss, grouped dispatch.
 - Byte-level BPE with pretokenization, word-frequency trainer, atomics.
 - Streaming `prepare` (200 MB → 55.2M train tokens), SFT/tool/reward/DPO data.
-- Pretrain, SFT, DPO, GRPO as a strict linear pipeline (LoRA, PPO and the
+- Pretrain, SFT, DPO as a strict linear pipeline (LoRA, PPO and the
   learned reward model retired to legacy research after ADAPT analysis).
 - KV cache: compact donor slots, cross-layer sharing, sliding ring buffers,
   FP32/FP16/INT8, exact parity tests.
@@ -45,7 +45,7 @@
 ## Next
 
 1. **Dispatch the first real `pipeline` run** (1600 pretrain + 1000 SFT +
-   600 DPO + 400 GRPO, ~2.5–3 h including prepare) and verify the four stable
+   600 DPO, ~2.5 h including prepare) and verify the stable
    checkpoints improve on init.
 2. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
    KV, HCA/CSA hybrid attention, bounded replay, QAT-heavy variants. These
