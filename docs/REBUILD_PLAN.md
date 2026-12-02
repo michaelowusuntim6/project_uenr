@@ -79,7 +79,8 @@
       `./uenr --config … config` clean.
 
 ## Phase 4 — Script rewrite pass (clean, ordered, correct values)
-- [ ] P4.1 Sub-agent B (other flash model): full audit of every script
+- [x] P4.1 Sub-agent B (GLM-5.3-Flash) audit returned: 12 findings (5 real defects in
+      the new dedup — all fixed in commit c186aef; 7 cosmetic/historical). (other flash model): full audit of every script
       (scripts/*.sh, corpus/*.sh, corpus/tools/*, Makefile, train.yml) and
       every md — stale values, dead branches, redundant blocks, wrong
       numbers. Written audit returned.
