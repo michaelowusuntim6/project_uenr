@@ -50,7 +50,8 @@
 - [x] adaptive cosine LR with clamped loss-based multiplier.
 - [x] MoE top-k router gradient + Switch auxiliary-loss gradient.
 - [x] DPO pairwise log-prob derivative.
-- [x] sequence-level PPO clipped ratio; GRPO group-normalized advantage.
+- [x] sequence-level PPO clipped ratio; GRPO group-normalized advantage
+      (legacy C capability; removed from the training pipeline in 2026-12).
 - [ ] token-level PPO ratio + learned value head.
 
 ## 2. Operators
