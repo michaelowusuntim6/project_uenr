@@ -69,7 +69,7 @@ action. Press Enter after each action to continue.
   docs are untouched. Choose **2** to rebuild.
 - **21** runs `scripts/smoke.sh`: tokenizer, prepare, pretrain, resume with no
   final checkpoint, SFT, eval, single/batched/continuous inference, and the
-  DPO/GRPO alignment checks in a temporary directory. Real data and
+  DPO alignment checks in a temporary directory. Real data and
   checkpoints are never touched.
 - **22** opens the Cloud / GitHub submenu (auth, token, live monitor of the
   latest run, pipeline/smoke/bench dispatch with `--watch`, release cleanup).

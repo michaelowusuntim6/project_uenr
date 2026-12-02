@@ -510,7 +510,7 @@ a unit test but is not reachable from the CLI/pipeline:
 - **GRPO** (legacy, not in the pipeline): group-normalized advantages over `group_size` sampled completions.
 - **PPO (legacy)**: sequence-level clipped surrogate; retained as a test and
   research path, not part of the pipeline.
-- **KL**: GRPO uses the frozen reference and the single-sample k1
+- **KL** (legacy GRPO): the frozen reference and the single-sample k1
   estimator `KL ≈ logπθ − logπref`; its policy-log-prob gradient is +kl_coef.
 
 These are deliberately minimal but real implementations (no value head,
