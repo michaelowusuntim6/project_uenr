@@ -56,6 +56,12 @@ download_asset() { # tag asset dest
     [ "$rc" -eq 0 ] && [ -s "$3" ]
 }
 upload_asset() { # tag asset file
+    # Publishing release caches is opt-in now that the ghana corpus lives on
+    # HuggingFace: set UENR_PUBLISH_RELEASES=1 to re-enable (audit #16).
+    [ "${UENR_PUBLISH_RELEASES:-0}" = "1" ] || {
+        echo "bootstrap: release publishing off (UENR_PUBLISH_RELEASES!=1); keeping $3 local" >&2
+        return 0
+    }
     command -v gh >/dev/null 2>&1 || {
         echo "bootstrap: gh not installed; keeping $3 local" >&2
         return 0
