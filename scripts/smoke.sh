@@ -3,8 +3,8 @@
 #
 # Exercises configuration loading, tokenizer training, data preparation,
 # pretraining with periodic checkpoints, resume without a final checkpoint,
-# SFT, evaluation, single/batched/continuous inference, DPO and GRPO.  The
-# supported pipeline is pretrain -> SFT -> DPO -> GRPO -> eval.  Everything
+# SFT, evaluation, single/batched/continuous inference and DPO. The
+# supported pipeline is pretrain -> SFT -> DPO -> eval.  Everything
 # runs in a temporary directory: real checkpoints, artifacts and data are
 # never touched.
 #
