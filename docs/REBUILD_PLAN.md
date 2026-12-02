@@ -104,7 +104,25 @@
       MUST-FIXs (TRAINING/LAUNCHER/GITHUB_ORCH/ROADMAP/STATUS/TODO/
       DETAILED/CONFIG/ARCHITECTURE/README orphan fragment) and config
       comment fixes (#155-160).
-- [ ] P4.2 Apply audit file-by-file, one commit each: dispatch.sh →
+- [x] P4.2 Audit fixes applied, one commit per file:
+      train.yml (defaults 2000/5e-4/400/120, prepared-rl artifact dropped,
+        release-create guards, comment refresh)
+      run_phase.sh (STEPS required, config-driven data-check messages)
+      train_pipeline.sh (2000/400/120, --dpo-lr, PREF removed, verified
+        end-to-end --short on the ghana profile)
+      dispatch.sh (help range 2-25, explicit if-guards)
+      watch_run.sh / cleanup_releases.sh (-h ranges)
+      bootstrap_datasets.sh (release publishing opt-in via
+        UENR_PUBLISH_RELEASES=1)
+      fetch_and_convert.sh (RL-prompt recipe removed, ghana/HF noted)
+      clean_all.sh (mktemp shard lists; verified with a full clean re-run
+        1379/1379)
+      corpus/pipeline.sh (stats list, qa arg count, stage-Q log text)
+      Makefile (corpus-stats file list)
+      smoke.sh (header, grpo_out redirect, grpo section override; SMOKE PASS)
+      manifest.py follow-up: rebuilt manifest (1328 files) after my
+        earlier empty-manifest commit (4bc18fc)
+      Remaining (docs MUST-FIXs from audit findings 54-148) next. dispatch.sh →
       run_phase.sh → train_pipeline.sh → bootstrap_datasets.sh → smoke.sh
       → corpus/pipeline.sh → corpus/tools/* → Makefile.
 - [ ] P4.3 Correct values: pretrain steps 2000, lr 5e-4, weight_decay 0.2,
