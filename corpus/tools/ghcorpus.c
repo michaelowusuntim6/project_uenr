@@ -1049,6 +1049,7 @@ static int parse_qa_file(const char *path, Section *secs, int max_secs, int *out
 }
 
 static int cmd_qa(const char *qa_dir, const char *sft_out, const char *dpo_out, const char *grpo_out) {
+    const int have_grpo = grpo_out && grpo_out[0];
     Buf sft = {0}, dpo = {0}, grpo = {0};
     /* collect .txt files sorted */
     DIR *d = opendir(qa_dir);
@@ -1167,10 +1168,11 @@ static int cmd_qa(const char *qa_dir, const char *sft_out, const char *dpo_out, 
         memset(secs, 0, sizeof(Section) * 8);
     }
     free(names); free(secs);
-    ensure_parent(sft_out); ensure_parent(dpo_out); ensure_parent(grpo_out);
+    ensure_parent(sft_out); ensure_parent(dpo_out);
+    if (have_grpo) ensure_parent(grpo_out);
     write_file_atomic(sft_out, sft.s ? sft.s : "", sft.n);
     write_file_atomic(dpo_out, dpo.s ? dpo.s : "", dpo.n);
-    write_file_atomic(grpo_out, grpo.s ? grpo.s : "", grpo.n);
+    if (have_grpo) write_file_atomic(grpo_out, grpo.s ? grpo.s : "", grpo.n);
     printf("qa: sft=%lld dpo=%lld grpo=%lld\n", sft_n, dpo_n, grpo_n);
     buf_free(&sft); buf_free(&dpo); buf_free(&grpo);
     return 0;
@@ -1387,7 +1389,7 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(cmd, "qa")) {
         if (argc != 6) { usage(); return 1; }
-        return cmd_qa(argv[2], argv[3], argv[4], argv[5]);
+        return cmd_qa(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : NULL);
     }
     if (!strcmp(cmd, "convo")) {
         if (argc < 3) { usage(); return 1; }

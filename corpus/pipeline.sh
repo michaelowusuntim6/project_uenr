@@ -56,7 +56,7 @@ fi
 if ! stage_done qa; then
   log "stage Q: building SFT/DPO from past questions"
   "$ROOT/tools/ghcorpus" qa "$DATA/qa_docx" "$DATA/ghana_qa_sft.jsonl" \
-      "$DATA/ghana_dpo.jsonl" "$DATA/ghana_grpo.jsonl" && mark qa
+      "$DATA/ghana_dpo.jsonl" && mark qa
 else
   log "stage Q already done"
 fi
