@@ -60,7 +60,7 @@ The repository is detected from `origin`; override with
 | 1 | Check authentication, user and repo |
 | 2 | Set/update the token in `github_token.txt` |
 | 3 | Monitor the latest run live (Ctrl+C stops watching) |
-| 4 | Dispatch the full `pipeline` (pretrain -> SFT -> DPO -> GRPO -> eval, watched) |
+| 4 | Dispatch the full `pipeline` (pretrain -> SFT -> DPO -> eval, watched) |
 | 5 | Dispatch `smoke` (all surviving phases, tiny) |
 | 6 | Dispatch `bench` |
 | 7 | Delete checkpoint releases, keep dataset caches |
@@ -89,14 +89,13 @@ scripts/dispatch.sh bench --watch
 scripts/dispatch.sh pretrain --steps 1600
 scripts/dispatch.sh sft --steps 1000 --batch 64 --lr 0.00141
 scripts/dispatch.sh dpo --steps 600
-scripts/dispatch.sh grpo --steps 400
 scripts/dispatch.sh eval
 scripts/dispatch.sh --list
 scripts/dispatch.sh --status
 scripts/dispatch.sh smoke --dry-run
 ```
 
-Modes are `pipeline`, `smoke`, `bench`, `pretrain`, `sft`, `dpo`, `grpo`,
+Modes are `pipeline`, `smoke`, `bench`, `pretrain`, `sft`, `dpo`,
 `eval`. `--watch` uses `scripts/watch_run.sh`: plain line output every 10 seconds
 (not a full-screen TUI), `Ctrl+C` stops watching immediately while the run
 continues, and echo/mouse reporting are disabled so wheel or arrow escape
@@ -115,7 +114,7 @@ Recommended first real run:
 scripts/dispatch.sh pipeline --watch
 ```
 
-At the tuned defaults this is 1,600 pretrain + 1,000 SFT + 600 DPO + 400 GRPO
+At the tuned defaults this is 1,600 pretrain + 1,000 SFT + 600 DPO
 steps (batch 64), roughly 2.5–3 hours including data preparation.
 
 ## 6. Release cleanup
