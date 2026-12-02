@@ -1,0 +1,105 @@
+# UENR Rebuild v2 — Dedup, De-GRPO, Clean Scripts, 2000-Step Run
+
+> Living checklist. Every item gets `[x]` ONLY after its commit is pushed.
+> If a session is interrupted, resume from the first unchecked box.
+> All numbers in this file are measured (command output recorded inline),
+> never guessed.
+
+## Measured baselines (Phase 0, 2026-12-02)
+
+- Model (shrunk profile, `config/uenr.ghana.toml`): total 6,277,248 params,
+  active 1,067,136 (`./uenr --config config/uenr.ghana.toml config`).
+- Laptop train speed (6.28M model, 4 threads, ivybridge): 421 tok/s,
+  10.63 GFLOP/s, mfu 7.8% (40-step run, `/tmp/small_model_test.log`).
+- Runner train speed (same model, ubuntu-latest): 2,399 tok/s, 60.65
+  GFLOP/s, mfu 44.7% (run 46760956087 final step).
+- Last full-run quality: train loss 4.32 (ema 4.24), held-out val
+  9.31 / ppl 11,084 (32,768 val tokens), 60% 3-gram repeats.
+- 40-step sanity (same profile): train 6.54 / val 6.50 → gap opens with
+  training length, not capacity alone.
+- Corpus v1: 106,110 chunks / 115.3 MB train + 5.0 MB val (4,390 chunks),
+  66,528 exact-duplicate chunks removed, 1,328 source files.
+- 2,000-step budget at runner speed: 16,384 tok × 2000 / 2399 tok/s
+  ≈ 3.8 h — fits the 600-min Pretrain job timeout.
+- Sub-agent catalog: `deepai/glm-5.3-flash` and `["deepai","deepseek-v4.1-flash"]`
+  (DeepSeek V4.1 Flash 1017) both present, appOwnedSubagents=true.
+
+## Phase 0 — Plan & baselines
+- [ ] P0.1 This file created and committed with baselines above.
+
+## Phase 1 — Near-duplicate removal (MinHash/LSH) in ghcorpus
+- [ ] P1.1 Read current chunk/dedup code path in `corpus/tools/ghcorpus.c`.
+- [ ] P1.2 Implement MinHash near-dup stage: 5-word shingles, 64 hashes
+      (8 bands × 8 rows), Jaccard threshold ≈ 0.8, deterministic seeds,
+      libc-only, works per chunk across files; train and val dedup share
+      NO seen-state between the two outputs (no cross-contamination).
+- [ ] P1.3 Unit check on the test sandbox (`tests/test_ghcorpus.c` covers
+      near-dup behavior); `make test` green.
+- [ ] P1.4 Re-run `clean` + `chunk` on the real corpus; record before/after:
+      chunks, bytes, exact dups, near dups removed (write numbers here).
+- [ ] P1.5 Regenerate `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
+      regenerate qa/dpo files; rebuild merged `ghana_sft.jsonl`.
+- [ ] P1.6 Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
+      correctness review of the MinHash code; fix anything real found.
+
+## Phase 2 — HF dataset refresh + release cleanup
+- [ ] P2.1 Upload deduped corpus to HF `michaelowusuntim6/ghana-education-corpus`
+      (new commit: train/val/sft/dpo/manifest/README with new stats).
+- [ ] P2.2 Point `config/uenr.ghana.toml` dataset recipes at HF resolve URLs.
+- [ ] P2.3 Delete every release asset: dataset-ghana-* (all), pretrain-
+      checkpoint, sft-checkpoint, dpo-checkpoint, grpo-checkpoint; delete
+      empty releases. Runner pulls from HF; checkpoints re-published by
+      the new run only.
+
+## Phase 3 — Remove GRPO from orchestration (one file = one commit)
+- [ ] P3.1 `scripts/dispatch.sh`: drop grpo mode.
+- [ ] P3.2 `scripts/run_phase.sh`: drop grpo case + grpo checkpoint pulls.
+- [ ] P3.3 `scripts/train_pipeline.sh`: drop GRPO phase + step variable.
+- [ ] P3.4 `.github/workflows/train.yml`: drop grpo choice/job/artifacts.
+- [ ] P3.5 `src/menu.c`: drop GRPO entry from Ghana submenu; `make test`
+      green (update menu test counts to match the new menu).
+- [ ] P3.6 Docs sweep, one commit per file: README.md, docs/README.md,
+      docs/DATASETS.md, docs/CORPUS.md, CHANGELOG.md — remove every GRPO
+      mention + stale release-tag references; final grep sweep proves zero
+      GRPO in scripts/docs (C source feature + unit tests stay: library
+      capability, not part of the runs).
+- [ ] P3.7 `config/uenr.ghana.toml`: remove grpo/rl dataset sections;
+      `./uenr --config … config` clean.
+
+## Phase 4 — Script rewrite pass (clean, ordered, correct values)
+- [ ] P4.1 Sub-agent B (other flash model): full audit of every script
+      (scripts/*.sh, corpus/*.sh, corpus/tools/*, Makefile, train.yml) and
+      every md — stale values, dead branches, redundant blocks, wrong
+      numbers. Written audit returned.
+- [ ] P4.2 Apply audit file-by-file, one commit each: dispatch.sh →
+      run_phase.sh → train_pipeline.sh → bootstrap_datasets.sh → smoke.sh
+      → corpus/pipeline.sh → corpus/tools/* → Makefile.
+- [ ] P4.3 Correct values: pretrain steps 2000, lr 5e-4, weight_decay 0.2,
+      warmup scaled to 2000, val_percent 4, threads 4, sft 400 / dpo 120
+      (lr 2e-4) chain defaults.
+
+## Phase 5 — CPU cache optimization (measured on this laptop)
+- [ ] P5.1 GEMM bench matrix at the real shapes: threads 1–4 × tile 0/1 ×
+      pin × SIMD (avx1/avx2) — record every number in this file.
+- [ ] P5.2 kvbench + train tok/s spot-check at C=192/FF=192 (6.28M) vs
+      C=128/FF=128 (~2.9M, active ≈ 2.9 MB vs 4.3 MB — L3 is 3 MB).
+      Decide variant by measurement; one config commit if variant wins.
+- [ ] P5.3 Encode winning threads/tile/pin/SIMD into config comments +
+      this file. Sub-agent C reviews the cache-reasoning vs src/gemm.
+
+## Phase 6 — Full end-to-end local test
+- [ ] P6.1 `make && make test` green.
+- [ ] P6.2 `bash corpus/pipeline.sh` full resumable run on deduped corpus;
+      run twice for resume proof.
+- [ ] P6.3 `tok-train` → `prepare --phase all` → 40-step train + eval →
+      short SFT/DPO smoke → `infer` sample recorded.
+- [ ] P6.4 Secret/blob sweep; caches cleaned; all work committed/pushed.
+
+## Phase 7 — Cloud run (2000 steps) + babysitter
+- [ ] P7.1 Dispatch pretrain 2000 steps (~3.8 h). Babysitter: 30-min
+      checks; timeout recovery via step_*.bin artifacts; local val verify
+      (bar < 6.0 AND beats 40-step parity 6.50) before chaining
+      SFT 400 → DPO 120 (lr 2e-4) → eval.
+- [ ] P7.2 Final: measured per-phase losses into corpus/PROGRESS.md;
+      plan file fully checked; push; report. If generation is coherent,
+      publish final checkpoint to HF as a model repo.
