@@ -37,8 +37,7 @@
       near-dup behavior); `make test` green.
 - [x] P1.4 Re-run `clean` + `chunk` on the real corpus; record before/after:
       chunks, bytes, exact dups, near dups removed (write numbers here).
-- [x] P1.5 (qa/dpo outputs are question-driven, unchanged by chunk dedup — no regen needed)
-- [ ] P1.5-regen (dropped) `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
+- [x] P1.5 qa/dpo outputs are question-driven, unchanged by chunk dedup — no regen needed `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
       regenerate qa/dpo files; rebuild merged `ghana_sft.jsonl`.
 - [x] P1.6 — DeepSeek-V4.1-Flash review found 5 real defects; all fixed:
       hs_add self-counting/poisoning (split hs_has/hs_put; spans inserted
@@ -57,7 +56,7 @@
 - [x] P2.1 — deduped v2 corpus + updated card uploaded to HF
       (michaelowusuntim6/ghana-education-corpus); verified HF_UPLOAD_DONE. Upload deduped corpus to HF `michaelowusuntim6/ghana-education-corpus`
       (new commit: train/val/sft/dpo/manifest/README with new stats).
-- [ ] P2.2 Point `config/uenr.ghana.toml` dataset recipes at HF resolve URLs.
+- [x] P2.2 config recipes point at HF resolve URLs (commit 24dffb2; urls verified live).
 - [x] P2.3 All 12 dataset/checkpoint releases deleted (dataset-ghana-{pretrain,sft,dpo,rl},
       {pretrain,sft,dpo,grpo}-checkpoint, dataset-{pretrain,sft,dpo,rl});
       only v0.1.0 source release remains. Commit: de-GRPO + cleanup commits
@@ -88,11 +87,23 @@
       `./uenr --config … config` clean.
 
 ## Phase 4 — Script rewrite pass (clean, ordered, correct values)
-- [x] P4.1 Sub-agent B (GLM-5.3-Flash) audit returned: 12 findings (5 real defects in
-      the new dedup — all fixed in commit c186aef; 7 cosmetic/historical). (other flash model): full audit of every script
-      (scripts/*.sh, corpus/*.sh, corpus/tools/*, Makefile, train.yml) and
-      every md — stale values, dead branches, redundant blocks, wrong
-      numbers. Written audit returned.
+- [x] P1.6 review by DeepSeek-V4.1-Flash: 5 real defects, all fixed (see
+      measurements below). 
+- [x] P4.1 Sub-agent B (GLM-5.3-Flash) full-audit of every script + every
+      md returned (164 findings, HEAD dc21aca). Run-breakers: #162 (runner
+      cannot fetch paths[1] ghana_val.txt — FIXED via url2, commit c0ef830);
+      #44-46 (workflow defaults 1600/1.41e-3 would silently re-run the
+      overfit config — fixing in P4.3). Already-fixed-before-audit: #22
+      smoke header, #28/39 qa contract (fdadc3e), #41 Makefile stats
+      (658e08f). High-value fixes queued for P4.2: #7 (gh release upload
+      fails when tag missing), #4 (run_phase STEPS default 20), #5 (smoke
+      dpo steps mismatch), #29 (convo 3000 vs published 5000), #30 (merge
+      cat clobbers), #32 (shard tmp collisions), #49 (restore-datasets job
+      redundant), #11/12/14 (train_pipeline defaults/PREF/per-phase lr),
+      #19 (fetch_and_convert still documents dataset-rl), plus the docs
+      MUST-FIXs (TRAINING/LAUNCHER/GITHUB_ORCH/ROADMAP/STATUS/TODO/
+      DETAILED/CONFIG/ARCHITECTURE/README orphan fragment) and config
+      comment fixes (#155-160).
 - [ ] P4.2 Apply audit file-by-file, one commit each: dispatch.sh →
       run_phase.sh → train_pipeline.sh → bootstrap_datasets.sh → smoke.sh
       → corpus/pipeline.sh → corpus/tools/* → Makefile.
