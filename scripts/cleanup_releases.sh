@@ -30,7 +30,7 @@ EXISTING=$(gh release list -R "$UENR_GH_REPO" --limit 200 --json tagName \
 TAGS=()
 if [ "$SCOPE" = checkpoints ]; then
     for t in pretrain-checkpoint sft-checkpoint lora-checkpoint \
-             train-rm-checkpoint dpo-checkpoint grpo-checkpoint ppo-checkpoint; do
+             train-rm-checkpoint dpo-checkpoint ppo-checkpoint; do
         if printf '%s\n' "$EXISTING" | grep -qx "$t"; then TAGS+=("$t"); fi
     done
 else
