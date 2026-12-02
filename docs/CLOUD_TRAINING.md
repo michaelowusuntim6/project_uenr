@@ -73,7 +73,6 @@ phase files with `./uenr convert`, and uploads four stable release assets:
 | `dataset-pretrain` | `tinystories_train.txt` | pretrain, eval |
 | `dataset-sft` | `sft_tinystories.jsonl` | SFT |
 | `dataset-dpo` | `prefs_tinystories.jsonl` | DPO |
-| `dataset-rl` | `rl_prompts.jsonl` | GRPO |
 
 Later runs download those assets directly (`gh release download`) instead of
 re-fetching from HuggingFace. Set `bootstrap_datasets=false` to require the
@@ -83,7 +82,7 @@ release is untouched.
 ## Checkpoints and outputs
 
 - Stable per-phase release tags: `pretrain-checkpoint`, `sft-checkpoint`,
-  `dpo-checkpoint`, `grpo-checkpoint`. Each holds the latest `<phase>.bin`
+  `dpo-checkpoint`. Each holds the latest `<phase>.bin`
   plus `tokenizer.bin` with `--clobber`.
 - Per-run workflow artifacts: `<phase>-checkpoint-run` (final phase file only)
   and the run summary table.
@@ -108,8 +107,8 @@ The full pipeline was smoke-tested on `cloud-optimization` on 2026-11-18:
 | [44571609522](https://github.com/michaelowusuntim6/project_uenr/actions/runs/44571609522) | `bench` | green | ~45m | INT8 4793 vs Q4 4057 tok/s decode; AVX-512 7735 tok/s pretrain; batch-64 val 3.063 |
 | [44590898840](https://github.com/michaelowusuntim6/project_uenr/actions/runs/44590898840) | `smoke` | all jobs green | ~8m | TOML-driven `uenr datasets` + bootstrap, eviction off |
 
-Those runs predate the method retirement below: the workflow now runs only
-pretrain -> SFT -> DPO -> GRPO -> eval, so a current `smoke` dispatches fewer
+Those runs predate later changes: the workflow now runs only
+pretrain -> SFT -> DPO -> eval, so a current `smoke` dispatches fewer
 jobs. Smoke step counts are 20 per phase by default. Local
 validation on the same tree: `make test` 19/19 executables (including
 `test_simd_dispatch`), `make smoke` pass, `make check-isa` clean with the
@@ -117,12 +116,10 @@ AVX1 objects AVX2/FMA-free and the AVX2 objects FMA-bearing.
 
 ## Known gaps (follow-up work)
 
-1. **Non-pretrain optimizer resume:** SFT/DPO/GRPO load the previous phase
+1. **Non-pretrain optimizer resume:** SFT/DPO load the previous phase
    checkpoint as weights, but their optimizer step counters are not resumed.
    Pretrain `--resume` restores optimizer state.
-2. **Reward is heuristic only:** GRPO uses `[rl]` rule-based rewards; there
-   is no learned reward model in the pipeline.
-3. **Full-length validation:** only `mode=smoke` has been dispatched so far;
+2. **Full-length validation:** only `mode=smoke` has been dispatched so far;
    the default step counts in the mode table are estimates until a full run.
 
 ## What this workflow does NOT do
@@ -148,11 +145,10 @@ offline and published as release assets.
 | Pretrain | `roneneldan/TinyStories` | `SimpleStories/SimpleStories` (2M English + 2M Japanese; reported better sample efficiency at small scale) | https://huggingface.co/datasets/roneneldan/TinyStories | ~1.92 GB | plain UTF-8 text, one story per line (`text_lines`) |
 | SFT | `roneneldan/TinyStoriesInstruct` validation split (`TinyStories-Instruct-valid.txt`) | `joey00072/TinyStories-SFT`; `HydraLM/TinyStoriesInstruct-standardized`; `maomao88/TinyStoriesInstruct-Formatted` | https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct | ~27 MB (valid); ~2.66 GB full train | prompt/completion JSONL, converted from the text blocks |
 | DPO | synthetic domain pairs derived from the SFT set (chosen story vs word-reversed rejected story) | `HuggingFaceH4/ultrafeedback_binarized` (canonical, parquet; convert offline) | https://huggingface.co/datasets/HuggingFaceH4/ultrafeedback_binarized | ~50k pairs JSONL (a few tens of MB) | prompt/chosen/rejected JSONL |
-| GRPO prompts | prompts extracted from the SFT instruction set | `mlabonne/smoltldr` (2,000 summary prompts, parquet; convert offline) | https://huggingface.co/datasets/mlabonne/smoltldr | ~5k prompts (a few MB) | prompt-only JSONL, completions sampled live |
 | Eval | held-out pretrain split | held-out SFT/DPO slice | derived from pretrain | data-dependent | `UDAT` uint16 `val.bin` |
 
 Justification: TinyStories and its instruct variant match the 8.45M model's
-vocabulary and scale; the DPO/RL defaults are derived from that same domain
+vocabulary and scale; the DPO defaults are derived from that same domain
 instead of out-of-domain Reddit summaries, and avoid parquet readers in CI.
 The alternatives remain available through the offline conversion script.
 
@@ -160,12 +156,11 @@ The alternatives remain available through the offline conversion script.
 
 | Mode | Jobs that run | Default steps | Measured/scaled wall time | Outputs |
 |---|---|---|---|---|
-| `pipeline` | pretrain → sft → dpo → grpo → eval, strictly sequential | 1600/1000/600/400 | ~130 min + prepare (smoke-scaled) | all four checkpoints |
+| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 1600/1000/600 | ~120 min + prepare (smoke-scaled) | three checkpoints |
 | `pretrain` | restore → prepare → build → pretrain | 1600 (26.2M tokens) | ~63 min (smoke-scaled 47 s/20 steps) | `pretrain-checkpoint` |
 | `sft` | prepare → sft (loads cached pretrain) | 1000 | ~55 min (smoke-scaled) | `sft-checkpoint` |
 | `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 600 | ~5 min (smoke-scaled) | `dpo-checkpoint` |
-| `grpo` | prepare → grpo (loads cached dpo, pretrain ref) | 400 | ~8 min (smoke-scaled) | `grpo-checkpoint` |
-| `eval` | prepare → eval (loads GRPO/DPO/SFT/pretrain) | n/a | < 5 min | run summary only |
+| `eval` | prepare → eval (loads DPO/SFT/pretrain) | n/a | < 5 min | run summary only |
 | `smoke` | pipeline at tiny step counts | 10–20 each | verified 7m19s (cached data, batch 64) | all checkpoints |
 | `bench` | build, diagnostic, prepare, GEMM/KV/AVX-512, batch/LR sweep, 100-step A/B | n/a | verified 43 min (run 44375533674) | run summary + `bench-results` artifact |
 
