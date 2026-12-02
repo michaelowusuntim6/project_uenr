@@ -12,15 +12,17 @@ Semantic Versioning once the public API stabilizes.
   `tools/ghcorpus.c` (clean/chunk/qa/convo/stats, libc-only),
   `tools/extract.sh`, `tools/clean_all.sh`, `tools/convert_docx.sh`,
   `tools/manifest.py`, `pipeline.sh`, `manifest.json`, `PROGRESS.md`.
-- `config/uenr.ghana.toml`: full profile (16k vocab, corpus paths,
-  release tags `dataset-ghana-*`); validated by `./uenr --config ... config`.
-- `make corpus-build|corpus-run|corpus-stats`; menu item 23 (Ghana corpus
+- `config/uenr.ghana.toml`: full profile (16k vocab, `[datasets.*]` now
+  with `url` recipes pulling from
+  https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus);
+  validated by `./uenr --config ... config`.
+- `make corpus-build|corpus-run|corpus-stats`; menu item 22 (Ghana corpus
   submenu: build/resume, stats, and every training phase on the profile).
 - `tests/test_ghcorpus.c`; docs: `docs/CORPUS.md` + index/DATASETS updates.
-- Measured corpus: 1,379 English PDFs cleaned (194 MB raw) -> 121.6 MB
-  train / 5.9 MB document-held-out val text (~32M tokens), 5,597 SFT
-  messages (1,000 tool-call), 576 examiner-distractor DPO pairs,
-  307 GRPO prompts.
+- Measured corpus: 1,379 English PDFs cleaned -> 102.0 MB train / 3.9 MB
+  document-held-out val (~24M tokens), 5,606 SFT messages (1,000 tool-call),
+  585 examiner-distractor DPO pairs. Published at
+  https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus.
 
 ## [Unreleased]
 
@@ -44,14 +46,14 @@ Semantic Versioning once the public API stabilizes.
   workflow runs use the TOML without any workflow edit. Formats and examples:
   `docs/DATASETS.md`.
 - **Linear training pipeline:** the supported sequence is now
-  `pretrain → SFT → DPO → GRPO → eval`, each phase loading the previous
+  `pretrain → SFT → DPO → eval`, each phase loading the previous
   checkpoint. `scripts/train_pipeline.sh` runs it locally with `--short`,
   `--steps` and per-phase overrides; workflow `mode=pipeline` runs the same
   order; the launcher's option 8 is the straight-line entry point.
 - **Retired weak/duplicated methods:** LoRA/QLoRA (`uenr lora`), PPO
-  (`uenr ppo`) and the learned reward model (`uenr train-rm`) are no longer
-  exposed by the CLI, menu or workflow. Low-level implementations and tests
-  remain as legacy research; GRPO uses the rule-based `[rl]` reward.
+  (`uenr ppo`), GRPO (`uenr grpo`) and the learned reward model
+  (`uenr train-rm`) are no longer exposed by the CLI, menu or workflow.
+  Low-level implementations and tests remain as legacy research.
 - **INT8 KV is the default:** 64 B/token at 1M (4× smaller than FP32),
   ~1.04× FP32 decode at 128 tokens, max logit error 4.5e-3. Batched and
   continuous inference support INT8 caches. FP16/Q4/Q2 remain opt-in.
@@ -62,6 +64,8 @@ Semantic Versioning once the public API stabilizes.
 - **R1 post-training refinements:** `rl.reward_verify` adds an exact-answer
   arithmetic verifier, groups with reward sd < 1e-4 are skipped, and
   `grpo.ref_refresh` (400) periodically copies the policy into the reference.
+  (The GRPO phase itself was later removed from the pipeline — see
+  docs/REBUILD_PLAN.md.)
 - **Newton-Schulz Muon:** `uenr_muon_orthogonalize` implements the quintic
   iteration (tall/wide transpose-tested) but costs 75x an Adafactor step on
   this CPU, so `muon_ns_iters` defaults to 0 and the true update is opt-in.
