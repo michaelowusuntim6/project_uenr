@@ -211,15 +211,6 @@ jobs:
             artifacts/vocab.txt
             artifacts/merges.txt
           retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prepared-rl
-          path: |
-            data/rl_prompts.jsonl
-            artifacts/tokenizer.bin
-            artifacts/vocab.txt
-            artifacts/merges.txt
-          retention-days: 7
 
   # Wall-time estimates are for the 4-vCPU runner at the tuned defaults.
   # pretrain: 1600 steps x 16,384 tokens = 26.2M tokens, ~65 min at 6.7k tok/s.
@@ -245,6 +236,10 @@ jobs:
           scripts/run_phase.sh pretrain "$STEPS"
       - name: Publish tokenizer with pretrain checkpoint
         run: |
+          gh release view pretrain-checkpoint -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create pretrain-checkpoint -R "$GITHUB_REPOSITORY" --prerelease \
+              --title "pretrain checkpoint (latest)" \
+              --notes "Rolling latest pretrain checkpoint produced by CI."
           gh release upload pretrain-checkpoint artifacts/tokenizer.bin \
             -R "$GITHUB_REPOSITORY" --clobber
       - name: Upload tokenizer artifact
@@ -287,6 +282,10 @@ jobs:
           scripts/run_phase.sh sft "$STEPS"
       - name: Publish tokenizer with sft checkpoint
         run: |
+          gh release view sft-checkpoint -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create sft-checkpoint -R "$GITHUB_REPOSITORY" --prerelease \
+              --title "sft-checkpoint (latest)" \
+              --notes "Rolling latest sft-checkpoint produced by CI."
           gh release upload sft-checkpoint artifacts/tokenizer.bin \
             -R "$GITHUB_REPOSITORY" --clobber
       - name: Upload tokenizer artifact
@@ -327,6 +326,10 @@ jobs:
           scripts/run_phase.sh dpo "$STEPS"
       - name: Publish tokenizer with dpo checkpoint
         run: |
+          gh release view dpo-checkpoint -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create dpo-checkpoint -R "$GITHUB_REPOSITORY" --prerelease \
+              --title "dpo-checkpoint (latest)" \
+              --notes "Rolling latest dpo-checkpoint produced by CI."
           gh release upload dpo-checkpoint artifacts/tokenizer.bin \
             -R "$GITHUB_REPOSITORY" --clobber
       - name: Upload tokenizer artifact
