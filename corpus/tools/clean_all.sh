@@ -16,17 +16,20 @@ total=$(find "$RAW" -name '*.txt' | wc -l)
 echo "$(date) clean: start total=$total shards=$SHARDS" >>"$LOG"
 
 mk_shard_lists() {
-  local k=0
-  rm -f /tmp/ghshard_*.txt
+  # per-invocation shard lists: fixed /tmp/ghshard_*.txt names collide across
+  # concurrent runs (audit #32)
+  local k=0 tmpd
+  tmpd=$(mktemp -d "${TMPDIR:-/tmp}/ghshard.XXXXXX") || return 1
+  SHARD_DIR=$tmpd
   while IFS= read -r f; do
-    echo "$f" >> "/tmp/ghshard_$((k % SHARDS)).txt"
+    echo "$f" >> "$tmpd/shard_$((k % SHARDS)).txt"
     k=$((k + 1))
   done < <(find "$RAW" -name '*.txt' | sort)
 }
 
 worker() {
   local k="$1"
-  local list="/tmp/ghshard_$k.txt"
+  local list="$SHARD_DIR/shard_$k.txt"
   [ -f "$list" ] || return 0
   while IFS= read -r f; do
     rel="${f#"$RAW"/}"; rel="${rel%.txt}"
