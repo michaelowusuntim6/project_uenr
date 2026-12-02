@@ -86,9 +86,9 @@ does not require touching the workflow. Formats and examples:
 scripts/dispatch.sh pipeline --watch
 scripts/dispatch.sh smoke
 scripts/dispatch.sh bench --watch
-scripts/dispatch.sh pretrain --steps 1600
-scripts/dispatch.sh sft --steps 1000 --batch 64 --lr 0.00141
-scripts/dispatch.sh dpo --steps 600
+scripts/dispatch.sh pretrain --steps 2000
+scripts/dispatch.sh sft --steps 400 --batch 64 --lr 0.0005
+scripts/dispatch.sh dpo --steps 120
 scripts/dispatch.sh eval
 scripts/dispatch.sh --list
 scripts/dispatch.sh --status
