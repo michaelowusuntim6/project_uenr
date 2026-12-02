@@ -7,7 +7,7 @@
 #   scripts/dispatch.sh --status
 #   scripts/dispatch.sh --watch <mode> [options]
 #
-# Modes: pipeline smoke bench pretrain sft dpo grpo eval
+# Modes: pipeline smoke bench pretrain sft dpo eval
 #
 # Options:
 #   --steps N       steps input for the selected single phase
@@ -73,7 +73,7 @@ fi
 [ -n "$MODE" ] || { usage >&2; exit 2; }
 
 case "$MODE" in
-    pipeline|smoke|bench|pretrain|sft|dpo|grpo|eval) ;;
+    pipeline|smoke|bench|pretrain|sft|dpo|eval) ;;
     *) echo "error: unknown mode '$MODE'" >&2; exit 2 ;;
 esac
 
@@ -82,7 +82,6 @@ case "$MODE" in
     pretrain) step_key=steps_pretrain ;;
     sft)      step_key=steps_sft ;;
     dpo)      step_key=steps_dpo ;;
-    grpo)     step_key=steps_grpo ;;
 esac
 if [ -n "$STEPS" ] && [ -z "$step_key" ]; then
     echo "error: --steps is not defined for mode '$MODE'" >&2
