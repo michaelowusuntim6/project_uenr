@@ -90,3 +90,19 @@
   5e-4) > the old lr-1.4e-3 chain (sft/dpo superseded; grpo damaged the
   LM and must not be used). Dataset: huggingface.co/datasets/
   michaelowusuntim6/ghana-education-corpus. Babysitter task retired.
+- 2026-12-02 01:0x — Shrunk-model run (6.28M: 8 experts, ffn 192, wd 0.2,
+  run 46760956087) finished: train loss 4.32 (ema 4.24), held-out val
+  9.31 / ppl 11.1k at 32k tokens, 60% 3-gram repeats. Essentially the same
+  val as the 11.2M profile (9.38) despite half the params and doubled
+  weight decay — and the 40-step sanity check had val 6.50 ~= train 6.54
+  before the gap reopened with length. PATTERN: at every size tested the
+  val diverges from train as steps accumulate (val 6.5@40 -> 9.3@1200),
+  which points at content-level memorization of repeated instructional
+  boilerplate surviving dedup, or a data-pipeline asymmetry — not plain
+  capacity. Next options: (a) implement dropout in the forward pass,
+  (b) near-duplicate (MinHash-style) removal across chunks instead of
+  exact hash only, (c) many more steps on stronger compute to see if val
+  comes back down, (d) accept the corpus experiment's ceiling on free
+  runners. SFT/DPO/GRPO were NOT chained onto this base (bar: val<6.0).
+  Best checkpoint on releases: pretrain-checkpoint (6.28M shrunk model).
+  Dataset: huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus.
