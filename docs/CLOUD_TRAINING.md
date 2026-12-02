@@ -156,10 +156,10 @@ The alternatives remain available through the offline conversion script.
 
 | Mode | Jobs that run | Default steps | Measured/scaled wall time | Outputs |
 |---|---|---|---|---|
-| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 1600/1000/600 | ~120 min + prepare (smoke-scaled) | three checkpoints |
-| `pretrain` | restore → prepare → build → pretrain | 1600 (26.2M tokens) | ~63 min (smoke-scaled 47 s/20 steps) | `pretrain-checkpoint` |
-| `sft` | prepare → sft (loads cached pretrain) | 1000 | ~55 min (smoke-scaled) | `sft-checkpoint` |
-| `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 600 | ~5 min (smoke-scaled) | `dpo-checkpoint` |
+| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 2000/400/120 | ~4.5 h + prepare (6.28M ghana model) | three checkpoints |
+| `pretrain` | restore → prepare → build → pretrain | 2000 (32.8M tokens) | ~3.8 h at ~2.4k tok/s (6.28M model, run 1 measured) | `pretrain-checkpoint` |
+| `sft` | prepare → sft (loads cached pretrain) | 400 | ~25 min (smoke-scaled) | `sft-checkpoint` |
+| `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 120 | ~5 min (smoke-scaled) | `dpo-checkpoint` |
 | `eval` | prepare → eval (loads DPO/SFT/pretrain) | n/a | < 5 min | run summary only |
 | `smoke` | pipeline at tiny step counts | 10–20 each | verified 7m19s (cached data, batch 64) | all checkpoints |
 | `bench` | build, diagnostic, prepare, GEMM/KV/AVX-512, batch/LR sweep, 100-step A/B | n/a | verified 43 min (run 44375533674) | run summary + `bench-results` artifact |
