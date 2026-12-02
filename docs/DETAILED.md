@@ -892,7 +892,8 @@ are in `artifacts/`, prepared data in `data/`.
 `./uenr-menu` is a single C program with 23 numbered actions: environment
 check, build, tests, full check, benchmarks, tokenizer, prepare, linear
 training pipeline, pretrain, SFT, DPO, eval, chat, batch inference, KV
-calculator, config, docs, status, clean, smoke, cloud/GitHub, exit. The
+calculator, config, docs, status, clean, smoke, cloud/GitHub, the Ghana
+corpus submenu (build/resume, stats, train), exit. The
 pipeline and per-phase actions ask for short step counts. It returns to the
 menu after every action and survives missing files or failed children. Piped
 self-test:
