@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Offline-only conversion instructions for HuggingFace datasets that ship as
-# parquet.  The UENR workflow never runs Python and never reads parquet.
+# parquet (TinyStories-profile extras).  The ghana profile does NOT use this
+# helper: its corpus lives at
+# https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus
+# and the runner downloads it via [datasets.*].url (no release assets).
 #
 # Run these commands ONCE on a machine with Python/internet, then upload the
 # resulting JSONL as the stable release asset.  The workflow will download the
@@ -29,29 +32,16 @@ commands for parquet-only datasets. Run them manually, then publish the JSONL.
                                "rejected": rejected}) + "\n")
    PY
 
-2) smoltldr -> RL prompts
-   python3 - <<'PY'
-   import json
-   from datasets import load_dataset
-   ds = load_dataset("mlabonne/smoltldr", split="train")
-   with open("data/rl_prompts_smoltldr.jsonl", "w") as f:
-       for r in ds:
-           f.write(json.dumps({"prompt": r["prompt"]}) + "\n")
-   PY
-
-3) Publish as the stable release assets (replace tags only if you want to
-   override the current defaults; the workflow uses --clobber only on upload):
+2) Publish as the stable release asset (the workflow uses --clobber only on
+   upload; replace the tag only if you want to override the default):
    gh release create dataset-dpo -R "$REPO" --prerelease \
        --title "dataset-dpo" --notes "DPO preference pairs"
    gh release upload dataset-dpo data/prefs_ultrafeedback.jsonl -R "$REPO" --clobber
    # Rename to the configured asset name if needed:
    #   cp data/prefs_ultrafeedback.jsonl data/prefs_tinystories.jsonl
-   gh release create dataset-rl -R "$REPO" --prerelease \
-       --title "dataset-rl" --notes "RL prompt set"
-   gh release upload dataset-rl data/rl_prompts_smoltldr.jsonl -R "$REPO" --clobber
 
-Important: if you upload under different filenames, update
-[datasets.dpo].paths / [datasets.rl].paths in config/uenr.toml, or rename the
-asset to prefs_tinystories.jsonl / rl_prompts.jsonl.  Do not commit the JSONL
-to this repository; keep it as a release asset.
+Important: if you upload under a different filename, update
+[datasets.dpo].paths in config/uenr.toml, or rename the asset to
+prefs_tinystories.jsonl.  Do not commit the JSONL to this repository; keep it
+as a release asset.  (The RL-prompt step was removed with the GRPO phase.)
 EOF
