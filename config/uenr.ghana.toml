@@ -72,12 +72,16 @@ huge_pages = false
 
 [model]
 vocab_size = 16384
-hidden = 192
+# C=128/FF=128 chosen by measurement (REBUILD_PLAN P5.2, 2026-12-02):
+# active weights ~2.9 MB fit the 3 MB L3 — 30-step A/B on the deduped
+# corpus measured 669 tok/s (C=128) vs 418 tok/s (C=192; 4.3 MB active
+# spills L3). Total 4.02M params, 0.55M active.
+hidden = 128
 layers = 4
-heads = 6
+heads = 4
 kv_heads = 1
 head_dim = 32
-ffn = 192                 # shared/dense expert intermediate width
+ffn = 128 # shared/dense expert intermediate width
 rms_eps = 1.0e-6
 rope_theta = 1000000.0
 rope_scale = 1.0
