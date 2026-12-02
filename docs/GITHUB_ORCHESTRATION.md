@@ -122,9 +122,8 @@ steps (batch 64), roughly 2.5–3 hours including data preparation.
 The workflow uses stable release tags:
 
 - dataset caches: `dataset-pretrain`, `dataset-sft`, `dataset-dpo`,
-  `dataset-rl`
-- checkpoints: `pretrain-checkpoint`, `sft-checkpoint`, `dpo-checkpoint`,
-  `grpo-checkpoint` (each also carries `tokenizer.bin`)
+- checkpoints: `pretrain-checkpoint`, `sft-checkpoint`, `dpo-checkpoint`
+  (each also carries `tokenizer.bin`)
 
 ```bash
 scripts/cleanup_releases.sh --dry-run              # show checkpoint tags

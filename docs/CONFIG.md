@@ -35,7 +35,7 @@ handwritten, strict TOML subset:
 `data` (raw corpus), `train_bin`, `val_bin` (prepared uint16 streams),
 `sft_jsonl`, `pairs_jsonl`, tokenizer artifacts (`tokenizer`, `vocab_file`,
 `merges_file`), and output checkpoints (`model_out`, `sft_out`, `lora_out`,
-`dpo_out`, `ppo_out`, `grpo_out`, `log_csv`).
+`dpo_out`, `ppo_out`, `log_csv`).
 
 ## `[hardware]`
 
@@ -145,23 +145,12 @@ expose LoRA; this section remains for research and tests.
 missing, the base `paths.model_out` is used explicitly and reported; if neither
 is valid the run fails rather than using random reference weights.
 
-## `[ppo]` (legacy, not in the default pipeline)
+## `[ppo]`, `[grpo]`, `[reward]` (legacy, not in the pipeline)
 
-`clip_ratio`, `kl_coef`, `rollouts`. PPO is no longer exposed; the supported
-post-training objective is GRPO (sequence-level group baseline).
-
-## `[grpo]`
-
-`group_size`, `kl_coef`, `ref_refresh` (copy the policy into the frozen
-reference every N steps; 400 is the R1-style default, 0 keeps it frozen).
-Groups with near-zero reward variance are skipped instead of producing a
-zero-advantage update.
-
-## `[reward]` (legacy, not in the default pipeline)
-
-`kind` (`heuristic` or `model`), `checkpoint`, `steps`, `lr`. The learned
-reward model is no longer trained by the CLI; GRPO runs with the heuristic
-reward and the R1-style verifier path is a future experiment.
+`clip_ratio`, `kl_coef`, `rollouts`; `group_size`, `kl_coef`, `ref_refresh`;
+`kind`, `checkpoint`, `steps`, `lr`. These sections are required by config
+validation but no phase in the pipeline consumes them any more: post-training
+is DPO only.
 
 ## `[rl]`
 

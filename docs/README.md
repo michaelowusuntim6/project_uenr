@@ -23,7 +23,7 @@ are focused references for deeper dives.
 - [TOKENIZER.md](TOKENIZER.md) — byte-level BPE, sanitizer, chat/tool template.
 - [DATASETS.md](DATASETS.md) — per-phase formats, examples and the TOML-driven fetch recipe.
 - [CORPUS.md](CORPUS.md) — the Ghana Education Corpus: resumable build in corpus/, provenance, formats.
-- [TRAINING.md](TRAINING.md) — pretrain, SFT, DPO, GRPO (linear pipeline),
+- [TRAINING.md](TRAINING.md) — pretrain, SFT, DPO (linear pipeline),
   retired methods, memory modes, logging, resume.
 - [MOE.md](MOE.md) — routing, dispatch, auxiliary loss, gradients.
 - [INFERENCE.md](INFERENCE.md) — generation, sampling, chat, KV cache, serving,
