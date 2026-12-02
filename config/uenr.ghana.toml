@@ -144,7 +144,7 @@ special_end = 9
 [prepare]
 # laptop default: 209715200 (200 MiB). Full TinyStories file is ~1.92 GB.
 max_bytes = 2000000000
-val_percent = 4
+val_percent = 3
 sft_stories = 3000
 sft_prompt_chars = 80
 tool_examples = 500

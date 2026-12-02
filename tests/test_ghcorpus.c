@@ -82,8 +82,17 @@ int main(void) {
         "Gamma paragraph about multiplication tables and daily practice in "
         "the mathematics classroom, padded so the builder emits it as its "
         "own chunk line during the chunking stage. Learners who practise this idea every week remember it far longer, and teachers in Ghana use the same approach in the classroom.";
+    /* delta = beta with one word swapped -> MinHash near-dup of beta */
+    const char *beta_nd = strstr(beta, " rainfall patterns");
+    char delta[1024];
+    snprintf(delta, sizeof delta, "%.*s rainstorm patterns%s",
+             (int)(beta_nd - beta), beta, beta_nd + strlen(" rainfall patterns"));
+    /* epsilon = boilerplate-heavy: 10-word spans reused from alpha + beta */
+    char epsilon[1024];
+    const char *a20 = alpha, *b20 = beta;
+    snprintf(epsilon, sizeof epsilon, "%.130s %.130s", a20, b20);
     f = fopen("build/test-corpus/out/x/doc.txt", "wb");
-    fprintf(f, "%s\n\n%s\n\n%s\n", alpha, alpha, beta);
+    fprintf(f, "%s\n\n%s\n\n%s\n\n%s\n\n%s\n", alpha, alpha, beta, delta, epsilon);
     fclose(f);
     f = fopen("build/test-corpus/out/x/other.txt", "wb");
     fprintf(f, "%s\n", gamma);
@@ -105,6 +114,11 @@ int main(void) {
         for (const char *p = strstr(train, "Alpha"); p; p = strstr(p + 1, "Alpha"))
             alpha_count++;
         CHECK(alpha_count <= 1, "duplicate chunk removed");
+        CHECK(strstr(train, "rainstorm patterns") == NULL &&
+              strstr(val, "rainstorm patterns") == NULL,
+              "near-duplicate chunk removed");
+        CHECK(strstr(train, epsilon) == NULL && strstr(val, epsilon) == NULL,
+              "boilerplate-heavy chunk removed");
     }
     if (val) CHECK(strstr(val, "Alpha") == NULL || strstr(train, "Alpha") == NULL,
                    "doc holdout keeps chunks in one side");

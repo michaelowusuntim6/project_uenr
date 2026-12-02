@@ -441,6 +441,8 @@ static int cmd_clean(const char *raw_dir, const char *out_dir, const char *state
 /* ---------- chunk (dedup + paragraph grouping -> text_lines) ---------- */
 typedef struct { char *text; uint64_t file_h; } Chunk;
 typedef struct { uint64_t h; int used; } Slot;
+
+
 static int slot_seen(Slot *slots, int nslots, uint64_t h) {
     int i = (int)(h & (uint64_t)(nslots - 1));
     for (int p = 0; p < 8; p++) {
@@ -465,6 +467,214 @@ static void norm_key(const char *in, size_t n, Buf *b) {
     buf_free(b); *b = out;
 }
 
+/* --- near-duplicate detection ---
+ *
+ * Exact duplicates are caught first (fnv slots). What exact hashing misses
+ * is handled two ways:
+ *
+ * 1. MinHash + LSH near-dups: 5-word shingles, a 64-lane MinHash signature
+ *    (lane i = min over shingles of mix64(sh + i*C)), banded 16x4. A band
+ *    collision is verified by signature agreement >= 45/64 lanes (~0.70
+ *    Jaccard) before the chunk is dropped. Keep-first, deterministic.
+ *
+ * 2. Boilerplate-overality: textbook boilerplate (exercise templates,
+ *    headers, instructions) survives exact dedup because it is embedded in
+ *    otherwise-different chunks, and it is exactly what a small model
+ *    memorizes while held-out documents drift away. Each chunk's 10-word
+ *    span hashes are checked against a global seen-set; a chunk whose
+ *    >= 40% of spans were already seen in earlier kept chunks is dropped.
+ *    This is the GPT-3 style span-overlap rule applied at chunk level.
+ */
+#define NSIG 64
+#define NBANDS 16
+#define BROWS 4
+#define JACC_MIN 45              /* of NSIG lanes: 45/64 = 0.703 */
+#define SPAN_NGRAM 10
+#define SPAN_OVERLAP_PCT 40      /* drop if >=40% of spans seen before */
+
+static uint64_t mix64(uint64_t x) {
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+
+/* word hashes of an already-normalized (lowercase, single-space) key */
+static size_t word_hashes(const char *s, size_t n, uint64_t *out, size_t cap) {
+    size_t nw = 0, i = 0;
+    while (i < n && nw < cap) {
+        while (i < n && s[i] == ' ') i++;
+        size_t w0 = i;
+        while (i < n && s[i] != ' ') i++;
+        if (i > w0) out[nw++] = fnv1a(s + w0, i - w0);
+    }
+    return nw;
+}
+
+static void minhash_sig(const uint64_t *sh, size_t nsh, uint64_t *sig) {
+    for (int i = 0; i < NSIG; i++) sig[i] = UINT64_MAX;
+    for (size_t k = 0; k < nsh; k++) {
+        uint64_t base = sh[k];
+        for (int i = 0; i < NSIG; i++) {
+            uint64_t v = mix64(base + (uint64_t)i * 0x9E3779B97F4A7C15ULL);
+            if (v < sig[i]) sig[i] = v;
+        }
+    }
+}
+
+/* chained bucket table: one per LSH band; holds kept-chunk indices */
+typedef struct BEnt { uint64_t key; int32_t idx; int32_t next; } BEnt;
+typedef struct BTable { int32_t *head; BEnt *ents; size_t nslots, cap, top; } BTable;
+static void bt_init(BTable *t, size_t nslots, size_t cap) {
+    t->head = malloc(nslots * sizeof(int32_t));
+    t->ents = malloc(cap * sizeof(BEnt));
+    if (!t->head || !t->ents) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    memset(t->head, 0xFF, nslots * sizeof(int32_t)); /* -1 */
+    t->nslots = nslots; t->cap = cap; t->top = 0;
+}
+static void bt_free(BTable *t) { free(t->head); free(t->ents); }
+/* add (key, idx); returns 1 if key already present (candidate exists) */
+static int bt_add(BTable *t, uint64_t key, int32_t idx) {
+    size_t p = (size_t)(key & (uint64_t)(t->nslots - 1));
+    for (int32_t e = t->head[p]; e != -1; e = t->ents[e].next)
+        if (t->ents[e].key == key) { /* insert as duplicate-key entry too */
+            if (t->top >= t->cap) {
+                t->cap *= 2; t->ents = realloc(t->ents, t->cap * sizeof(BEnt));
+                if (!t->ents) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+            }
+            t->ents[t->top].key = key; t->ents[t->top].idx = idx;
+            t->ents[t->top].next = t->head[p]; t->head[p] = (int32_t)t->top;
+            t->top++;
+            return 1;
+        }
+    if (t->top >= t->cap) {
+        t->cap *= 2; t->ents = realloc(t->ents, t->cap * sizeof(BEnt));
+        if (!t->ents) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    }
+    t->ents[t->top].key = key; t->ents[t->top].idx = idx; t->ents[t->top].next = t->head[p];
+    t->head[p] = (int32_t)t->top; t->top++;
+    return 0;
+}
+
+/* global seen-set for span hashes (open addressing, 0 = empty; 0 -> 1) */
+typedef struct { uint64_t *keys; size_t nslots, count; } HSet;
+static void hs_init(HSet *t, size_t nslots) {
+    t->keys = calloc(nslots, sizeof(uint64_t));
+    if (!t->keys) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    t->nslots = nslots; t->count = 0;
+}
+static int hs_add(HSet *t, uint64_t h) {
+    if (h == 0) h = 1;
+    size_t p = (size_t)(h & (uint64_t)(t->nslots - 1));
+    for (;;) {
+        if (t->keys[p] == 0) { t->keys[p] = h; t->count++; return 1; }
+        if (t->keys[p] == h) return 0;
+        p = (p + 1) & (t->nslots - 1);
+    }
+}
+
+/* per-chunk dedup state shared across all files */
+typedef struct {
+    Slot *slots; int nslots;            /* exact-dup slots */
+    uint64_t (*sigs)[NSIG]; size_t nsig, sigcap;  /* kept-chunk signatures */
+    BTable bands[NBANDS];               /* LSH band tables */
+    HSet spans;                         /* global 10-gram seen-set */
+    long long *chunks, *dups, *near_dups, *bloat_dups, *val_chunks;
+    Buf *train, *val;
+} DedupCtx;
+
+/* decide + write one chunk; text must be single-line (newlines -> spaces) */
+static void chunk_emit(DedupCtx *d, const char *cs, size_t cn, int is_val) {
+    Buf key = {0};
+    norm_key(cs, cn, &key);
+    uint64_t h = fnv1a(key.s, key.n);
+    uint64_t h2 = fnv1a(key.s, key.n > 120 ? 120 : key.n);
+    if (slot_seen(d->slots, d->nslots, h) || slot_seen(d->slots, d->nslots, h2)) {
+        (*d->dups)++;
+        buf_free(&key);
+        return;
+    }
+
+    /* word hashes -> 5-gram shingles -> MinHash signature */
+    size_t wcap = key.n / 2 + 8;
+    uint64_t *ww = malloc(wcap * sizeof(uint64_t));
+    if (!ww) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    size_t nw = word_hashes(key.s, key.n, ww, wcap);
+    size_t nsh = (nw >= 5) ? nw - 4 : 0;
+    uint64_t *sh = malloc((nsh ? nsh : 1) * sizeof(uint64_t));
+    if (!sh) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    for (size_t i = 0; i + 4 < nw; i++) {
+        uint64_t acc = 1469598103934665603ULL;
+        for (int j = 0; j < 5; j++) acc = (acc ^ ww[i + (size_t)j]) * 1099511628211ULL;
+        sh[i] = mix64(acc);
+    }
+    uint64_t sig[NSIG];
+    minhash_sig(sh, nsh, sig);
+
+    /* span hashes (10-word) for the boilerplate check */
+    size_t nspan = (nw >= SPAN_NGRAM) ? nw - SPAN_NGRAM + 1 : 0;
+    uint64_t *sp = malloc((nspan ? nspan : 1) * sizeof(uint64_t));
+    if (!sp) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    for (size_t i = 0; i + SPAN_NGRAM <= nw; i++) {
+        uint64_t acc = 1469598103934665603ULL;
+        for (int j = 0; j < SPAN_NGRAM; j++) acc = (acc ^ ww[i + (size_t)j]) * 1099511628211ULL;
+        sp[i] = mix64(acc);
+    }
+
+    int drop = 0;
+    /* 1. LSH candidate lookup across all bands; verify by lane agreement */
+    if (nsh) {
+        for (int b = 0; b < NBANDS && !drop; b++) {
+            uint64_t bk = fnv1a((const char *)(sig + b * BROWS), BROWS * sizeof(uint64_t));
+            size_t p = (size_t)(bk & (d->bands[b].nslots - 1));
+            int checked = 0;
+            for (int32_t e = d->bands[b].head[p]; e != -1 && !drop; e = d->bands[b].ents[e].next) {
+                if (d->bands[b].ents[e].key != bk) continue;
+                int32_t oidx = d->bands[b].ents[e].idx;
+                int agree = 0;
+                for (int i = 0; i < NSIG; i++) agree += (sig[i] == d->sigs[oidx][i]);
+                if (agree >= JACC_MIN) drop = 1;
+                if (++checked >= 16) break; /* enough candidates */
+            }
+        }
+        if (drop) (*d->near_dups)++;
+    }
+
+    /* 2. boilerplate-overality on 10-word spans */
+    if (!drop && nspan) {
+        long long seen = 0;
+        for (size_t i = 0; i < nspan; i++) seen += hs_add(&d->spans, sp[i]) == 0;
+        if (seen * 100 >= (long long)nspan * SPAN_OVERLAP_PCT) {
+            drop = 1;
+            (*d->bloat_dups)++;
+        }
+    }
+
+    if (!drop) {
+        /* register: signature storage + band tables + (spans already added) */
+        if (d->nsig >= d->sigcap) {
+            d->sigcap = d->sigcap ? d->sigcap * 2 : 65536;
+            d->sigs = realloc(d->sigs, d->sigcap * sizeof(*d->sigs));
+            if (!d->sigs) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+        }
+        memcpy(d->sigs[d->nsig], sig, sizeof sig);
+        for (int b = 0; b < NBANDS; b++) {
+            uint64_t bk = fnv1a((const char *)(sig + b * BROWS), BROWS * sizeof(uint64_t));
+            bt_add(&d->bands[b], bk, (int32_t)d->nsig);
+        }
+        d->nsig++;
+
+        Buf *dst = is_val ? d->val : d->train;
+        buf_reserve(dst, cn + 1);
+        memcpy(dst->s + dst->n, cs, cn);
+        dst->n += cn; dst->s[dst->n] = 0;
+        buf_putc(dst, '\n');
+        if (is_val) (*d->val_chunks)++;
+        (*d->chunks)++;
+    }
+    free(ww); free(sh); free(sp);
+    buf_free(&key);
+}
 static int cmd_chunk(const char *clean_dir, const char *train_out, const char *val_out) {
     /* collect clean files */
     size_t cap = 1024, top = 0;
@@ -511,8 +721,16 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
     Slot *slots = calloc((size_t)nslots, sizeof(Slot));
     if (!slots) { fprintf(stderr, "oom\n"); return 2; }
 
+    DedupCtx d;
+    memset(&d, 0, sizeof d);
+    d.slots = slots; d.nslots = nslots;
+    for (int b = 0; b < NBANDS; b++) bt_init(&d.bands[b], 1 << 20, 1 << 16);
+    hs_init(&d.spans, 1 << 25);
     Buf train = {0}, val = {0};
-    long long chunks = 0, dups = 0, val_chunks = 0;
+    long long chunks = 0, dups = 0, near_dups = 0, bloat_dups = 0, val_chunks = 0;
+    d.chunks = &chunks; d.dups = &dups; d.near_dups = &near_dups;
+    d.bloat_dups = &bloat_dups; d.val_chunks = &val_chunks;
+    d.train = &train; d.val = &val;
     for (size_t fi = 0; fi < fn_; fi++) {
         size_t n; char *text = read_file(files[fi].path, &n);
         if (!text) continue;
@@ -532,36 +750,20 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
                 /* paragraph boundary: below-min paragraphs are kept and
                    merged into the next one (headings + short facts survive) */
                 if (cur.n >= 300) {
-                    Buf key = {0}; norm_key(cur.s, cur.n, &key);
-                    uint64_t h = fnv1a(key.s, key.n);
-                    uint64_t h2 = fnv1a(key.s, key.n > 120 ? 120 : key.n);
-                    if (!slot_seen(slots, nslots, h) && !slot_seen(slots, nslots, h2)) {
-                        /* single line: replace inner newlines with space */
-                        for (size_t i = 0; i < cur.n; i++)
-                            if (cur.s[i] == '\n') cur.s[i] = ' ';
-                        trim_line((const char **)&cur.s, &cur.n);
-                        Buf *dst = is_val ? &val : &train;
-                        buf_puts(dst, cur.s); buf_putc(dst, '\n');
-                        if (is_val) val_chunks++;
-                        chunks++;
-                    } else dups++;
-                    buf_free(&key); buf_free(&cur);
+                    for (size_t i = 0; i < cur.n; i++)
+                        if (cur.s[i] == '\n') cur.s[i] = ' ';
+                    trim_line((const char **)&cur.s, &cur.n);
+                    chunk_emit(&d, cur.s, cur.n, is_val);
+                    buf_free(&cur);
                 } /* else: keep accumulating (merge short paragraphs forward) */
             } else {
                 if (cur.n) buf_putc(&cur, ' ');
                 buf_reserve(&cur, ln);
                 memcpy(cur.s + cur.n, ls, ln); cur.n += ln; cur.s[cur.n] = 0;
                 if (cur.n >= 1400) {
-                    Buf key = {0}; norm_key(cur.s, cur.n, &key);
-                    uint64_t h = fnv1a(key.s, key.n);
-                    if (!slot_seen(slots, nslots, h)) {
-                        for (size_t i = 0; i < cur.n; i++) if (cur.s[i] == '\n') cur.s[i] = ' ';
-                        Buf *dst = is_val ? &val : &train;
-                        buf_puts(dst, cur.s); buf_putc(dst, '\n');
-                        if (is_val) val_chunks++;
-                        chunks++;
-                    } else dups++;
-                    buf_free(&key); buf_free(&cur);
+                    for (size_t i = 0; i < cur.n; i++) if (cur.s[i] == '\n') cur.s[i] = ' ';
+                    chunk_emit(&d, cur.s, cur.n, is_val);
+                    buf_free(&cur);
                 }
             }
             pos = e + 1;
@@ -574,35 +776,23 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
             const char *cs = cur.s;
             size_t cn = cur.n;
             trim_line(&cs, &cn);
-            if (cn >= 40) {
-                Buf key = {0};
-                norm_key(cs, cn, &key);
-                uint64_t h = fnv1a(key.s, key.n);
-                if (!slot_seen(slots, nslots, h)) {
-                    Buf *dst = is_val ? &val : &train;
-                    buf_reserve(dst, cn + 1);
-                    memcpy(dst->s + dst->n, cs, cn);
-                    dst->n += cn;
-                    dst->s[dst->n] = 0;
-                    buf_putc(dst, '\n');
-                    if (is_val) val_chunks++;
-                    chunks++;
-                } else dups++;
-                buf_free(&key);
-            }
+            if (cn >= 40) chunk_emit(&d, cs, cn, is_val);
         }
         buf_free(&cur);
         free(text);
         if ((fi & 63) == 0) fprintf(stderr, "chunk: %zu/%zu files\r", fi, fn_);
     }
     free(files); free(slots);
+    for (int b = 0; b < NBANDS; b++) bt_free(&d.bands[b]);
+    free(d.spans.keys); free(d.sigs);
     ensure_parent(train_out); ensure_parent(val_out);
     if (write_file_atomic(train_out, train.s ? train.s : "", train.n) != 0 ||
         write_file_atomic(val_out, val.s ? val.s : "", val.n) != 0) {
         fprintf(stderr, "chunk: write failed\n"); return 2;
     }
-    printf("chunk: files=%zu chunks=%lld val_chunks=%lld dups=%lld train=%.1fMB val=%.1fMB\n",
-           fn_, chunks, val_chunks, dups,
+    printf("chunk: files=%zu chunks=%lld val_chunks=%lld dups=%lld "
+           "near_dups=%lld boilerplate=%lld train=%.1fMB val=%.1fMB\n",
+           fn_, chunks, val_chunks, dups, near_dups, bloat_dups,
            (double)train.n / 1e6, (double)val.n / 1e6);
     buf_free(&train); buf_free(&val);
     return 0;

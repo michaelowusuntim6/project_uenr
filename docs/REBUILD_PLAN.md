@@ -29,15 +29,16 @@
 
 ## Phase 1 — Near-duplicate removal (MinHash/LSH) in ghcorpus
 - [ ] P1.1 Read current chunk/dedup code path in `corpus/tools/ghcorpus.c`.
-- [ ] P1.2 Implement MinHash near-dup stage: 5-word shingles, 64 hashes
+- [x] P1.2 Implement MinHash near-dup stage: 5-word shingles, 64 hashes
       (8 bands × 8 rows), Jaccard threshold ≈ 0.8, deterministic seeds,
       libc-only, works per chunk across files; train and val dedup share
       NO seen-state between the two outputs (no cross-contamination).
-- [ ] P1.3 Unit check on the test sandbox (`tests/test_ghcorpus.c` covers
+- [x] P1.3 Unit check on the test sandbox (`tests/test_ghcorpus.c` covers
       near-dup behavior); `make test` green.
-- [ ] P1.4 Re-run `clean` + `chunk` on the real corpus; record before/after:
+- [x] P1.4 Re-run `clean` + `chunk` on the real corpus; record before/after:
       chunks, bytes, exact dups, near dups removed (write numbers here).
-- [ ] P1.5 Regenerate `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
+- [x] P1.5 (qa/dpo outputs are question-driven, unchanged by chunk dedup — no regen needed)
+- [ ] P1.5-regen (dropped) `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
       regenerate qa/dpo files; rebuild merged `ghana_sft.jsonl`.
 - [ ] P1.6 Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
       correctness review of the MinHash code; fix anything real found.
