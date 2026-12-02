@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include "uenr/uenr.h"
 
-#define MENU_N 24
+#define MENU_N 23
 
 static void chdir_to_exe(void) {
     char path[PATH_MAX];
@@ -111,23 +111,22 @@ static void print_menu(void) {
     printf("   5. Benchmarks (GEMM vs measured roof)\n");
     printf("   6. Train the BPE tokenizer\n");
     printf("   7. Prepare dataset (train/val/SFT/pairs)\n");
-    printf("   8. Run training pipeline (pretrain -> SFT -> DPO -> GRPO -> eval)\n");
+    printf("   8. Run training pipeline (pretrain -> SFT -> DPO -> eval)\n");
     printf("   9. Pretrain only\n");
     printf("  10. SFT only (loads pretrain)\n");
     printf("  11. DPO only (loads SFT, ref pretrain)\n");
-    printf("  12. GRPO only (loads DPO, ref pretrain)\n");
-    printf("  13. Evaluate (loads GRPO)\n");
-    printf("  14. Inference / chat\n");
-    printf("  15. Batched inference from a prompt file\n");
-    printf("  16. KV-cache size calculator (FP32/FP16/INT8/Q4 + eviction)\n");
-    printf("  17. View configuration\n");
-    printf("  18. View documentation\n");
-    printf("  19. Project status / checklist\n");
-    printf("  20. Clean build artifacts\n");
-    printf("  21. End-to-end smoke test (temporary directory)\n");
-    printf("  22. Cloud / GitHub trainer (auth, dispatch, releases)\n");
-    printf("  23. Ghana corpus (build/resume, stats, train on the textbook corpus)\n");
-    printf("  24. Exit\n");
+    printf("  12. Evaluate (best available checkpoint)\n");
+    printf("  13. Inference / chat\n");
+    printf("  14. Batched inference from a prompt file\n");
+    printf("  15. KV-cache size calculator (FP32/FP16/INT8/Q4 + eviction)\n");
+    printf("  16. View configuration\n");
+    printf("  17. View documentation\n");
+    printf("  18. Project status / checklist\n");
+    printf("  19. Clean build artifacts\n");
+    printf("  20. End-to-end smoke test (temporary directory)\n");
+    printf("  21. Cloud / GitHub trainer (auth, dispatch, releases)\n");
+    printf("  22. Ghana corpus (build/resume, stats, train on the textbook corpus)\n");
+    printf("  23. Exit\n");
     printf("==============================================================\n");
     printf("choice> ");
     fflush(stdout);
@@ -174,10 +173,9 @@ static void corpus_menu(void) {
         printf("   5. Pretrain (Ghana profile)\n");
         printf("   6. SFT (Ghana profile)\n");
         printf("   7. DPO (Ghana profile)\n");
-        printf("   8. GRPO (Ghana profile)\n");
-        printf("   9. Evaluate (Ghana profile)\n");
-        printf("  10. Inference / chat (Ghana profile)\n");
-        printf("  11. Back to main menu\n");
+        printf("   8. Evaluate (Ghana profile)\n");
+        printf("   9. Inference / chat (Ghana profile)\n");
+        printf("  10. Back to main menu\n");
         printf("==============================================================\n");
         printf("choice> ");
         fflush(stdout);
@@ -219,19 +217,10 @@ static void corpus_menu(void) {
                 run(cmd);
                 break;
             }
-            case 8: {
-                int n = ask_steps();
-                if (n) snprintf(cmd, sizeof(cmd),
-                    "./uenr --config config/uenr.ghana.toml grpo --steps %d --load checkpoints/dpo.bin --ref checkpoints/model.bin", n);
-                else snprintf(cmd, sizeof(cmd),
-                    "./uenr --config config/uenr.ghana.toml grpo --load checkpoints/dpo.bin --ref checkpoints/model.bin");
-                run(cmd);
+            case 8:
+                run("./uenr --config config/uenr.ghana.toml eval --load checkpoints/dpo.bin");
                 break;
-            }
-            case 9:
-                run("./uenr --config config/uenr.ghana.toml eval --load checkpoints/grpo.bin");
-                break;
-            case 10: {
+            case 9: {
                 UenrConfig cfg;
                 if (uenr_config_load("config/uenr.ghana.toml", &cfg) == UENR_OK)
                     uenr_infer_chat(&cfg, NULL, 0, 0);
@@ -239,7 +228,7 @@ static void corpus_menu(void) {
                     printf("cannot load config\n");
                 break;
             }
-            case 11: return;
+            case 10: return;
             default: printf("invalid choice\n"); break;
         }
         pause_enter();
@@ -255,7 +244,7 @@ static void cloud_menu(void) {
         printf("   1. Check GitHub authentication\n");
         printf("   2. Set / update GitHub token (github_token.txt)\n");
         printf("   3. Monitor latest run (live, Ctrl+C stops)\n");
-        printf("   4. Dispatch full pipeline (pretrain -> SFT -> DPO -> GRPO -> eval)\n");
+        printf("   4. Dispatch full pipeline (pretrain -> SFT -> DPO -> eval)\n");
         printf("   5. Dispatch smoke (all surviving phases, tiny)\n");
         printf("   6. Dispatch bench (GEMM, batch/LR, AVX grades)\n");
         printf("   7. Delete checkpoint releases (keep datasets)\n");
@@ -360,25 +349,16 @@ int main(void) {
             break;
         }
         case 12: {
-            int n = ask_steps();
-            if (n) snprintf(cmd, sizeof(cmd), "./uenr grpo --steps %d --load checkpoints/dpo.bin --ref checkpoints/model.bin", n);
-            else snprintf(cmd, sizeof(cmd), "./uenr grpo --load checkpoints/dpo.bin --ref checkpoints/model.bin");
-            run(cmd);
-            break;
-        }
-        case 13: {
-            const char *ck = access("checkpoints/grpo.bin", R_OK) == 0
-                                 ? "checkpoints/grpo.bin"
-                                 : access("checkpoints/dpo.bin", R_OK) == 0
-                                       ? "checkpoints/dpo.bin"
-                                       : access("checkpoints/sft.bin", R_OK) == 0
+            const char *ck = access("checkpoints/dpo.bin", R_OK) == 0
+                                 ? "checkpoints/dpo.bin"
+                                 : access("checkpoints/sft.bin", R_OK) == 0
                                              ? "checkpoints/sft.bin"
                                              : "checkpoints/model.bin";
             snprintf(cmd, sizeof(cmd), "./uenr eval --load %s", ck);
             run(cmd);
             break;
         }
-        case 14: {
+        case 13: {
             /* Call directly so the menu and the chat share one stdin buffer. */
             UenrConfig cfg;
             if (uenr_config_load(NULL, &cfg) == UENR_OK)
@@ -387,7 +367,7 @@ int main(void) {
                 printf("cannot load config\n");
             break;
         }
-        case 15: {
+        case 14: {
             char file[400], nbuf[32];
             if (!ask_line("prompt file", file, sizeof(file))) {
                 printf("no file given\n");
@@ -401,21 +381,21 @@ int main(void) {
             run(cmd);
             break;
         }
-        case 16:
+        case 15:
             kv_report();
             break;
-        case 17:
+        case 16:
             run("./uenr config");
             run("cat config/uenr.toml");
             break;
-        case 18:
+        case 17:
             run("ls -1 docs 2>/dev/null || echo 'no docs directory yet'");
             break;
-        case 19:
+        case 18:
             run("sed -n '1,40p' docs/CHECK_LIST03.md");
             run("sed -n '1,30p' docs/STATUS.md");
             break;
-        case 20:
+        case 19:
             printf("Remove build artifacts and binaries? [y/N]: ");
             fflush(stdout);
             if (fgets(line, sizeof(line), stdin) && (line[0] == 'y' || line[0] == 'Y')) {
@@ -423,16 +403,16 @@ int main(void) {
                 printf("Build artifacts removed. Choose 2 to rebuild.\n");
             }
             break;
-        case 21:
+        case 20:
             run("make smoke");
             break;
-        case 22:
+        case 21:
             cloud_menu();
             break;
-        case 23:
+        case 22:
             corpus_menu();
             break;
-        case 24:
+        case 23:
             printf("bye.\n");
             return 0;
         }
