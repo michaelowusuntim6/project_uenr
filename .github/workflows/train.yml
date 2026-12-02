@@ -20,14 +20,14 @@ on:
         default: "1600"
         type: string
       steps_sft:
-        description: "SFT optimizer steps"
+        description: "SFT optimizer steps (planned chain: 400)"
         required: false
-        default: "1000"
+        default: "400"
         type: string
       steps_dpo:
-        description: "DPO optimizer steps"
+        description: "DPO optimizer steps (planned chain: 120)"
         required: false
-        default: "600"
+        default: "120"
         type: string
       batch_size:
         description: "Micro-batch size (overrides config; default batch 64)"
