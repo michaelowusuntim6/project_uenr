@@ -145,7 +145,7 @@ corpus-run: corpus-build
 	bash corpus/pipeline.sh
 
 corpus-stats: corpus-build
-	$(GH_OUT) stats corpus/data/ghana_pretrain.txt corpus/data/ghana_val.txt corpus/data/ghana_sft.jsonl corpus/data/ghana_dpo.jsonl corpus/data/ghana_grpo.jsonl corpus/data/ghana_convo.jsonl
+	$(GH_OUT) stats corpus/data/ghana_pretrain.txt corpus/data/ghana_val.txt corpus/data/ghana_sft.jsonl corpus/data/ghana_dpo.jsonl corpus/data/ghana_convo.jsonl
 	@python3 corpus/tools/manifest.py || true
 
 -include $(DEPS)
