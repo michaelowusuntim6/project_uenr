@@ -45,7 +45,7 @@ corpus/
 | E extract | `corpus/tools/extract.sh` | `state/extract.done` | `data/raw/**.txt` |
 | C clean | `corpus/tools/clean_all.sh` | `state/clean.done` | `data/clean/**.txt` |
 | D chunk | `ghcorpus chunk` | `state/chunk.done` | `data/ghana_pretrain.txt`, `data/ghana_val.txt` |
-| Q qa | `ghcorpus qa` | `state/qa.done` | `data/ghana_{sft,dpo,grpo}.jsonl` |
+| Q qa | `ghcorpus qa` | `state/qa.done` | `data/ghana_{sft,dpo}.jsonl` |
 | V convo | `ghcorpus convo` | `state/convo.done` | `data/ghana_convo.jsonl` |
 | M manifest | `tools/manifest.py` | - | `corpus/manifest.json` |
 
@@ -86,9 +86,7 @@ OBJECTIVE...` headers; stems, `A-D` options and numbered answer keys
 (`12. B. ovulation`) are parsed into:
 
 - SFT `jsonl_messages` (user = stem + options, assistant = correct letter+text),
-- DPO `jsonl_prompt_chosen_rejected` (rejected = a real examiner distractor),
-- GRPO `jsonl_prompt_only` (unanswered MCQs; arithmetic forms also activate
-  the R1 exact-answer verifier).
+- DPO `jsonl_prompt_chosen_rejected` (rejected = a real examiner distractor).
 
 Sections whose files were mislabeled by the source (e.g. an "English" file
 containing Integrated Science) are classified by their own section headers.
@@ -112,20 +110,20 @@ make corpus-run                                        # build/resume
 ./uenr --config config/uenr.ghana.toml train --steps N
 ./uenr --config config/uenr.ghana.toml sft  --steps N --load checkpoints/model.bin
 ./uenr --config config/uenr.ghana.toml dpo  --steps N --load checkpoints/sft.bin
-./uenr --config config/uenr.ghana.toml grpo --steps N --load checkpoints/dpo.bin
-./uenr --config config/uenr.ghana.toml eval --load checkpoints/grpo.bin
+./uenr --config config/uenr.ghana.toml eval --load checkpoints/dpo.bin
 ```
 
-The interactive menu exposes all of this under item 23 ("Ghana corpus").
+The interactive menu exposes all of this under item 22 ("Ghana corpus").
 
 ## Current measurements (Nov 2026 build)
 
 - source library: 1,739 files; 1 corrupt PDF skipped; 1,379 English PDFs
   extracted to 194 MB raw text;
-- after cleaning/dedup: 106,465 train lines (121.6 MB) + 5,084 val lines
-  (5.9 MB), ~32M tokens at ~4 bytes/token; 57,436 duplicates removed;
-- SFT: 597 exam Q&A + 5,000 dialogues (1,000 tool-call) = 5,597 messages;
-- DPO: 576 examiner-distractor pairs; GRPO: 307 prompts.
+- after cleaning + dedup (v2, near-duplicate-free): 90,731 train lines
+  (102.0 MB) + 3,488 val lines (3.9 MB), ~24M tokens; removed 70,826 exact
+  + 7,553 MinHash-verified near duplicates + 40 span-overlap chunks;
+- SFT: 606 exam Q&A + 5,000 dialogues (1,000 tool-call) = 5,606 messages;
+- DPO: 585 examiner-distractor pairs.
 
 ## Provenance and licensing
 
