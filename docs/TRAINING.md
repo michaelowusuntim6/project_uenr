@@ -4,11 +4,11 @@ All training is plain C, one process, no framework. The default pipeline is
 strictly sequential:
 
 ```
-pretrain -> SFT -> DPO -> GRPO -> eval
+pretrain -> SFT -> DPO -> eval
 ```
 
 Each phase loads the previous phase's checkpoint. The loop lives in
-`src/train/train.c` (pretrain/SFT) and `src/train/align.c` (DPO/GRPO).
+`src/train/train.c` (pretrain/SFT) and `src/train/align.c` (DPO).
 LoRA, PPO and the learned reward model remain in the tree as legacy
 experiments/tests but are no longer part of the CLI pipeline.
 
@@ -21,8 +21,7 @@ make -j2
 ./uenr train --steps 100  # pretrain
 ./uenr sft   --steps 50 --load checkpoints/model.bin
 ./uenr dpo   --steps 20 --load checkpoints/sft.bin --ref checkpoints/model.bin
-./uenr grpo  --steps 20 --load checkpoints/dpo.bin --ref checkpoints/model.bin
-./uenr eval  --load checkpoints/grpo.bin
+./uenr eval  --load checkpoints/dpo.bin
 ```
 
 For the whole chain use:
@@ -77,7 +76,7 @@ LoRA/QLoRA (`uenr lora`), PPO (`uenr ppo`) and the learned reward model
 (`uenr train-rm`) are not exposed by the CLI or the menu anymore. Their
 low-level implementations and regression tests remain for research, but the
 supported pipeline is the four-phase sequence above: full fine-tuning on an
-8.45M model does not need adapters, GRPO replaces sequence-level PPO, and
+8.45M model does not need adapters, and
 rule/verifier rewards replace the synthetic reward model.
 
 ## DPO
@@ -101,37 +100,6 @@ Both coefficients are computed by `uenr_dpo_loss`/`uenr_dpo_logp_grad` and
 regression-tested against finite differences (`tests/test_align.c`). A descent
 step therefore raises the chosen log-probability and lowers the rejected one,
 increasing `δ`.
-
-## GRPO
-
-`uenr grpo` samples completions from the current policy for a prompt, scores
-them with the configurable heuristic reward in `[rl]`, and updates with
-sequence-level policy gradients. It loads the DPO checkpoint by default and
-uses the frozen pretrained checkpoint as reference:
-
-Let `r = exp(log π_θ(y) − log π_old(y))` be the sequence-level ratio and
-`A` the advantage (reward minus the group mean, normalized by the group
-standard deviation for GRPO).
-
-- **GRPO**: `L = −A·log π_θ(y) + kl_coef·KL`, so the log-probability
-  coefficient is `−A + kl_coef`. Positive relative advantage raises the
-  sequence probability; negative lowers it.
-- **KL**: both use the frozen reference and the single-sample k1 estimator
-  `KL ≈ log π_θ(y) − log π_ref(y)`. The reference term is constant, so its
-  gradient with respect to the policy log-probability is `+kl_coef`; the
-  penalty pulls the policy back toward the reference.
-- `rl.temperature` scales the rollout sampling distribution only. Policy
-  log-probabilities are evaluated at `T=1` for a consistent objective.
-
-R1-style additions: `rl.reward_verify` adds an exact-answer arithmetic
-verifier on top of the heuristic reward, a group whose reward standard
-deviation is below 1e-4 is skipped instead of applying a zero advantage, and
-`grpo.ref_refresh` (default 400, 0 disables) copies the policy into the
-reference periodically. There is deliberately no learned value head, no
-entropy bonus and no GAE (`gamma`/`lambda`); `grpo.group_size`,
-`grpo.kl_coef` and `grpo.ref_refresh` are the supported controls. The group baseline is R1's GRPO recipe. Mathematical helpers are
-regression-tested in `tests/test_align.c`; the legacy PPO surrogate test
-remains but PPO is not in the pipeline.
 
 ## Checkpoints and resume
 
