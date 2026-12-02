@@ -19,7 +19,7 @@ INTERVAL=${UENR_WATCH_INTERVAL:-10}
 while [ $# -gt 0 ]; do
     case "$1" in
         --interval) INTERVAL=${2:?--interval needs a value}; shift 2 ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "watch: unknown option $1" >&2; exit 2 ;;
         *) [ -z "$RUN_ID" ] && RUN_ID=$1 || { echo "watch: extra argument $1" >&2; exit 2; }; shift ;;
     esac

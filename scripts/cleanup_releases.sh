@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
         --all-pre) SCOPE=all-pre; shift ;;
         --dry-run) DRY=1; shift ;;
         --yes|-y) YES=1; shift ;;
-        -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "error: unknown option $1" >&2; exit 2 ;;
     esac
 done
