@@ -215,6 +215,8 @@ static int set_dataset_kv(UenrDatasetCfg *d, const char *k, const char *v) {
         return parse_string_strict(v, d->release_asset, sizeof(d->release_asset)) ? 0 : -1;
     if (!strcmp(k, "url"))
         return parse_string_strict(v, d->url, sizeof(d->url)) ? 0 : -1;
+    if (!strcmp(k, "url2"))
+        return parse_string_strict(v, d->url2, sizeof(d->url2)) ? 0 : -1;
     if (!strcmp(k, "derive_from"))
         return parse_string_strict(v, d->derive_from, sizeof(d->derive_from)) ? 0 : -1;
     if (!strcmp(k, "convert_from"))
@@ -936,9 +938,11 @@ void uenr_config_print_datasets(const UenrConfig *c) {
             derive_path = c->datasets.reward.paths[0];
         int n = d->n_paths > 0 ? d->n_paths : 1;
         for (int p = 0; p < n; p++) {
+            /* per-path url: paths[1] uses url2 when set */
+            const char *u = (p == 1 && d->url2[0]) ? d->url2 : d->url;
             printf("%s\x1f%d\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%d\x1f%d\x1f%s\n",
                    list[i].name, p + 1, d->n_paths > 0 ? d->paths[p] : "",
-                   d->release_tag, d->release_asset, d->url, d->derive_from,
+                   d->release_tag, d->release_asset, u, d->derive_from,
                    derive_path, d->convert_from, d->convert_to, d->limit,
                    d->bootstrap, d->format);
         }

@@ -25,6 +25,7 @@ typedef struct {
     char release_tag[UENR_MAX_STR];   /* stable GitHub release tag */
     char release_asset[UENR_MAX_STR]; /* asset name on that tag */
     char url[UENR_MAX_STR];           /* direct source when the asset is absent */
+    char url2[UENR_MAX_STR];          /* direct source for paths[1] (optional) */
     char derive_from[32];             /* phase whose first path is the source */
     char convert_from[32];            /* uenr convert --from */
     char convert_to[32];              /* uenr convert --to */

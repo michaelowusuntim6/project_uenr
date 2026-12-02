@@ -157,6 +157,8 @@ paths = ["corpus/data/ghana_pretrain.txt", "corpus/data/ghana_val.txt"]
 max_bytes = 2000000000
 format = "text_lines"
 url = "https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus/resolve/main/pretrain/train.txt"
+# paths[1] fetch recipe (validation split lives beside train on HF)
+url2 = "https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus/resolve/main/pretrain/validation.txt"
 bootstrap = true
 
 
