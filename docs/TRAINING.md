@@ -105,7 +105,7 @@ increasing `δ`.
 
 - Every `run.checkpoint_every` steps (default 500): `checkpoints/step_XXXXXX.bin`
   with parameters and the active optimizer state. The newest three are kept.
-- Final: `paths.model_out` (pretrain), `sft_out`, `dpo_out`, `grpo_out`.
+- Final: `paths.model_out` (pretrain), `sft_out`, `dpo_out`.
 - `SIGINT`/`SIGTERM` stops after the current step and writes `model_out`.
 - `run.resume = true` (or `--resume`) discovers checkpoints independently of
   the final output file: periodic step files are considered even when
