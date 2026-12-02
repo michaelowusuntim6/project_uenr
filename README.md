@@ -220,7 +220,7 @@ src/core/            arena, math, config, rng, io, thread
 src/ops/             gemm, norm, rope, attention, swiglu, softmax_ce, optim
 src/model/           parameter layout, forward/backward, checkpoints
 src/data/            tokenizer, dataset
-src/train/           schedule, pretrain/SFT, DPO/GRPO (LoRA/PPO legacy)
+src/train/           schedule, pretrain/SFT, DPO (LoRA/PPO legacy)
 src/infer/           generation and chat
 src/main.c           CLI
 src/menu.c           numbered interactive launcher
