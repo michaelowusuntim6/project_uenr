@@ -32,7 +32,7 @@ It includes:
 
 - a handwritten byte-level BPE tokenizer with chat/tool-call markup;
 - streaming corpus preparation into a compact `uint16` token format;
-- the supported pretrain → SFT → DPO → GRPO pipeline, plus legacy LoRA/QLoRA/PPO research code;
+- the supported pretrain → SFT → DPO → eval pipeline, plus legacy LoRA/QLoRA/PPO/GRPO research code;
 - a full KV-cached inference engine, batched and continuous serving, prefix
   caching, draft-model speculation, constrained JSON decoding;
 - a numbered interactive launcher;
@@ -435,7 +435,7 @@ Two training-memory mechanisms complete the memory story:
 ### 7.1 Loop
 
 The generic loop (`src/train/train.c`) serves pretraining and SFT; the
-legacy LoRA path reuses it, and DPO/GRPO live in `align.c`:
+legacy LoRA path reuses it, and DPO lives in `align.c` (legacy GRPO too):
 
 1. Fetch a micro-batch of `micro = batch_size / grad_accum` sequences.
 2. Forward, cross-entropy (optionally sampled softmax, z-loss), write
@@ -503,7 +503,7 @@ save another ~27 MB but needs a batched quantized training forward.
 
 ### 7.5 Alignment methods
 
-The supported pipeline is DPO followed by GRPO. PPO remains as legacy code and
+The supported post-training phase is DPO. PPO/GRPO remain as legacy code and
 a unit test but is not reachable from the CLI/pipeline:
 
 - **DPO**: logistic preference loss against a frozen reference checkpoint.
@@ -877,8 +877,7 @@ for `-march=ivybridge`; `*_avx2.c` objects build with `-march=x86-64-v3
 ./uenr infer --batch prompts.txt --tokens 20 --greedy
 ./uenr sft   --steps N --load checkpoints/model.bin
 ./uenr dpo   --steps N --load checkpoints/sft.bin --ref checkpoints/model.bin
-./uenr grpo  --steps N --load checkpoints/dpo.bin --ref checkpoints/model.bin
-./uenr eval  --load checkpoints/grpo.bin
+./uenr eval  --load checkpoints/dpo.bin
 scripts/train_pipeline.sh --short    # whole sequence, short test
 ./uenr bench --size 256
 ./uenr --config config/scale.toml config
@@ -892,7 +891,7 @@ are in `artifacts/`, prepared data in `data/`.
 
 `./uenr-menu` is a single C program with 23 numbered actions: environment
 check, build, tests, full check, benchmarks, tokenizer, prepare, linear
-training pipeline, pretrain, SFT, DPO, GRPO, eval, chat, batch inference, KV
+training pipeline, pretrain, SFT, DPO, eval, chat, batch inference, KV
 calculator, config, docs, status, clean, smoke, cloud/GitHub, exit. The
 pipeline and per-phase actions ask for short step counts. It returns to the
 menu after every action and survives missing files or failed children. Piped
