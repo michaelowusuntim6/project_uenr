@@ -64,7 +64,6 @@ sft_out = "checkpoints/sft.bin"
 lora_out = "checkpoints/lora.bin"
 dpo_out = "checkpoints/dpo.bin"
 ppo_out = "checkpoints/ppo.bin"
-grpo_out = "checkpoints/grpo.bin"
 
 [hardware]
 # The instruction set is fixed by the build profile in the Makefile
@@ -152,13 +151,12 @@ tool_examples = 500
 # Per-phase dataset discovery.  Multiple paths are concatenated and
 # deterministically shuffled during `uenr prepare --phase <name>`.
 [datasets.pretrain]
-# The Ghana corpus is built locally by corpus/tools (see docs/CORPUS.md).
-# On the runner the file is fetched from the cached release asset.
+# Built by corpus/tools (docs/CORPUS.md); the runner fetches from the
+# HuggingFace dataset repo (near-duplicate-free v2).
 paths = ["corpus/data/ghana_pretrain.txt", "corpus/data/ghana_val.txt"]
 max_bytes = 2000000000
 format = "text_lines"
-release_tag = "dataset-ghana-pretrain"
-release_asset = "ghana_pretrain.txt"
+url = "https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus/resolve/main/pretrain/train.txt"
 bootstrap = true
 
 
@@ -168,8 +166,7 @@ paths = ["corpus/data/ghana_sft.jsonl"]
 format = "jsonl_messages"
 shuffle_seed = 42
 max_samples = 200000
-release_tag = "dataset-ghana-sft"
-release_asset = "ghana_sft.jsonl"
+url = "https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus/resolve/main/sft/sft_merged.jsonl"
 bootstrap = true
 
 
@@ -185,20 +182,9 @@ format = "jsonl_prompt_chosen_rejected"
 ref_path = "checkpoints/sft.bin"
 shuffle_seed = 43
 max_samples = 50000
-release_tag = "dataset-ghana-dpo"
-release_asset = "ghana_dpo.jsonl"
+url = "https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus/resolve/main/preference/dpo.jsonl"
 bootstrap = true
 
-
-[datasets.rl]
-# Unanswered MCQs + exam-style prompts for GRPO (calculator verifier active).
-paths = ["corpus/data/ghana_grpo.jsonl"]
-format = "jsonl_prompt_only"
-shuffle_seed = 44
-max_samples = 50000
-release_tag = "dataset-ghana-rl"
-release_asset = "ghana_grpo.jsonl"
-bootstrap = true
 
 
 [datasets.reward]
@@ -297,20 +283,15 @@ targets = ["q_proj", "k_proj", "v_proj", "o_proj"]
 beta = 0.1
 ref_checkpoint = "checkpoints/sft.bin"
 
-# Legacy research only: PPO is not part of the supported pipeline.
-[ppo]
-clip_ratio = 0.2
-kl_coef = 0.02
-rollouts = 4
-
+# The sections below are REQUIRED by config validation (defaults fail
+# uenr_config_validate) but are inert here: the GRPO phase was removed
+# from the training pipeline and scripts. They exist only so the TOML
+# parses; do not run grpo against this profile.
 [grpo]
 group_size = 8
 kl_coef = 0.02
-# R1-style reference refresh: copy the policy into the frozen reference every
-# N steps (0 keeps the initial reference). 400 is the ADAPT recommendation.
 ref_refresh = 400
 
-# Legacy research only: GRPO uses the rule-based [rl] reward, not this model.
 [reward]
 kind = "heuristic"
 checkpoint = "checkpoints/reward.bin"
@@ -324,7 +305,6 @@ reward_format = 1.0
 reward_length = 0.5
 length_target = 32
 reward_repeat = 0.1
-# Exact-answer verifier for arithmetic prompts (R1 rule reward). 0 disables.
 reward_verify = 1.0
 
 [inference]
