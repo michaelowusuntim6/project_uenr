@@ -507,7 +507,7 @@ The supported post-training phase is DPO. PPO/GRPO remain as legacy code and
 a unit test but is not reachable from the CLI/pipeline:
 
 - **DPO**: logistic preference loss against a frozen reference checkpoint.
-- **GRPO**: group-normalized advantages over `group_size` sampled completions.
+- **GRPO** (legacy, not in the pipeline): group-normalized advantages over `group_size` sampled completions.
 - **PPO (legacy)**: sequence-level clipped surrogate; retained as a test and
   research path, not part of the pipeline.
 - **KL**: GRPO uses the frozen reference and the single-sample k1
@@ -1021,7 +1021,7 @@ update `vocab_size` and the tokenizer paths consistently.
   only in the scale profile.
 - **Tokenizer.** NFC-lite (a small Latin base+mark table), not full NFC/NFKC;
   byte output can be invalid UTF-8. Decoder sanitization is a roadmap item.
-- **RL.** GRPO uses sequence-level ratios, a frozen-reference k1 KL penalty
+- **RL (legacy).** GRPO uses sequence-level ratios, a frozen-reference k1 KL penalty
   and the configurable `[rl]` heuristic reward; there is no learned value
   head, entropy bonus or GAE. PPO remains as legacy code only.
 - **Threading.** GEMM, attention, softmax+CE and the optimizer use the pool;
