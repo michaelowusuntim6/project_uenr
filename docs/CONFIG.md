@@ -152,13 +152,14 @@ is valid the run fails rather than using random reference weights.
 validation but no phase in the pipeline consumes them any more: post-training
 is DPO only.
 
-## `[rl]`
+## `[rl]` (legacy, not in the pipeline)
 
 `max_new_tokens` per rollout, `temperature` (scales the rollout sampling
 distribution only; policy log-probabilities and PPO ratios are evaluated at
 T=1 so the importance ratio stays valid), reward shaping: `reward_format`,
 `reward_length`, `length_target`, `reward_repeat`, and `reward_verify`
 (weight of the R1-style exact-answer verifier for arithmetic prompts).
+Required by config validation; no pipeline phase consumes it.
 
 ## `[inference]`
 
