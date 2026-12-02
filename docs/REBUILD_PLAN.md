@@ -132,9 +132,26 @@
 ## Phase 5 — CPU cache optimization (measured on this laptop)
 - [ ] P5.1 GEMM bench matrix at the real shapes: threads 1–4 × tile 0/1 ×
       pin × SIMD (avx1/avx2) — record every number in this file.
-- [ ] P5.2 kvbench + train tok/s spot-check at C=192/FF=192 (6.28M) vs
-      C=128/FF=128 (~2.9M, active ≈ 2.9 MB vs 4.3 MB — L3 is 3 MB).
-      Decide variant by measurement; one config commit if variant wins.
+      Measured 2026-12-02 (gemmbench now parameterized via
+      UENR_BENCH_THREADS/UENR_BENCH_CPUS): i5-3210M, AVX1 only.
+      NN/NT/TN at 192^3, 2T pinned 0,2: 43–53 GFLOP/s across runs
+      (noisy: desktop load runs on cpu0/2). 4T (0,1,2,3): 26–51 GFLOP/s —
+      no consistent win over 2T on one-thread-per-physical-core; SMT
+      neighbors (0,1) hurt NT badly (23.2). Verdict: keep 2T pinned 0,2
+      for laptop training; runner keeps 4T (4 dedicated vCPUs there).
+      avx2 path not measurable on this CPU (no AVX2+FMA).
+- [x] P5.2 kvbench at the shrunk checkpoint (6.28M, S=2048): fp32
+      prefill 681 tok/s / decode 668; fp16 675/668; int8 639/625 (0.14 MB
+      KV@2k); q4 646/636; q4rot 642/632; q2 336/319. int8 default still
+      right (only ~6% slower than fp32 here, quarter the memory).
+      Train A/B, 30 steps each on the deduped corpus (threads=4):
+      C=192/FF=192 (6.28M/1.07M active): 418 tok/s, 10.6 GFLOP/s
+      C=160/FF=160 (5.13M/0.79M active): 533 tok/s, 10.9 GFLOP/s
+      C=128/FF=128 (4.02M/0.55M active): 669 tok/s, 10.6 GFLOP/s
+      → C=128 trains 1.6× faster on this CPU. Decision: C=128/FF=128
+      (4×32 heads) wins on the laptop; cloud runner speed scales
+      similarly (same bound: active weights 4.3 MB > 3 MB L3 at C=192).
+      Config change pending in P5.2 commit.
 - [ ] P5.3 Encode winning threads/tile/pin/SIMD into config comments +
       this file. Sub-agent C reviews the cache-reasoning vs src/gemm.
 
