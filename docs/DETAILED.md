@@ -898,7 +898,7 @@ menu after every action and survives missing files or failed children. Piped
 self-test:
 
 ```bash
-printf '16\n\n18\n\n20\nn\n\n21\n\n23\n' | ./uenr-menu
+printf '16\n\n18\n\n19\nn\n\n21\n\n23\n' | ./uenr-menu
 ```
 
 ### 13.4 Tests
