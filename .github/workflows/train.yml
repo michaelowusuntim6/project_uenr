@@ -8,7 +8,7 @@ on:
         required: true
         type: choice
         default: smoke
-        options: [pipeline, smoke, bench, pretrain, sft, dpo, grpo, eval]
+        options: [pipeline, smoke, bench, pretrain, sft, dpo, eval]
       uenr_config:
         description: "Config profile (e.g. config/uenr.ghana.toml)"
         required: false
@@ -28,11 +28,6 @@ on:
         description: "DPO optimizer steps"
         required: false
         default: "600"
-        type: string
-      steps_grpo:
-        description: "GRPO optimizer steps"
-        required: false
-        default: "400"
         type: string
       batch_size:
         description: "Micro-batch size (overrides config; default batch 64)"
@@ -349,53 +344,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # grpo: 400 steps (x8 rollouts), target < 20 min.
-  grpo:
-    name: GRPO
-    runs-on: ubuntu-latest
-    needs: [dpo]
-    if: ${{ !cancelled() && (inputs.mode == 'grpo' || inputs.mode == 'pipeline' || inputs.mode == 'smoke') && (needs.dpo.result == 'success' || needs.dpo.result == 'skipped') }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: uenr-bin }
-      - uses: actions/download-artifact@v4
-        with: { name: prepared-rl }
-
-      - name: Run GRPO
-        env:
-          STEPS_INPUT: ${{ inputs.steps_grpo }}
-          MODE: ${{ inputs.mode }}
-        run: |
-          chmod +x uenr scripts/run_phase.sh
-          STEPS=$STEPS_INPUT; [ "$MODE" = smoke ] && STEPS=10
-          scripts/run_phase.sh grpo "$STEPS"
-      - name: Publish tokenizer with grpo checkpoint
-        run: |
-          gh release upload grpo-checkpoint artifacts/tokenizer.bin \
-            -R "$GITHUB_REPOSITORY" --clobber
-      - name: Upload tokenizer artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: tokenizer-grpo
-          path: artifacts/tokenizer.bin
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: grpo-checkpoint-run
-          path: checkpoints/grpo.bin
-          if-no-files-found: warn
-          retention-days: 7
-
   # eval: < 20 min.
   eval:
     name: Evaluate
     runs-on: ubuntu-latest
-    needs: [grpo]
-    if: ${{ !cancelled() && (inputs.mode == 'eval' || inputs.mode == 'pipeline' || inputs.mode == 'smoke') && (needs.grpo.result == 'success' || needs.grpo.result == 'skipped') }}
+    needs: [dpo]
+    if: ${{ !cancelled() && (inputs.mode == 'eval' || inputs.mode == 'pipeline' || inputs.mode == 'smoke') && (needs.dpo.result == 'success' || needs.dpo.result == 'skipped') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -408,7 +362,7 @@ jobs:
           chmod +x uenr
           mkdir -p checkpoints
           MODEL=""
-          for phase in grpo dpo sft pretrain; do
+          for phase in dpo sft pretrain; do
             if gh release view "$phase-checkpoint" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               gh release download "$phase-checkpoint" -p "$phase.bin" -D checkpoints --clobber || true
               if [ -s "checkpoints/$phase.bin" ]; then MODEL="checkpoints/$phase.bin"; break; fi
@@ -555,7 +509,7 @@ jobs:
   summarize:
     name: Summarize
     runs-on: ubuntu-latest
-    needs: [pretrain, sft, dpo, grpo, eval]
+    needs: [pretrain, sft, dpo, eval]
     if: always()
     timeout-minutes: 10
     steps:
@@ -568,6 +522,5 @@ jobs:
             echo "| pretrain | ${{ needs.pretrain.result }} | pretrain-checkpoint |"
             echo "| sft | ${{ needs.sft.result }} | sft-checkpoint |"
             echo "| dpo | ${{ needs.dpo.result }} | dpo-checkpoint |"
-            echo "| grpo | ${{ needs.grpo.result }} | grpo-checkpoint |"
             echo "| eval | ${{ needs.eval.result }} | n/a |"
           } >> "$GITHUB_STEP_SUMMARY"
