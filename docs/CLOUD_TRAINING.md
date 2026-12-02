@@ -156,8 +156,8 @@ The alternatives remain available through the offline conversion script.
 
 | Mode | Jobs that run | Default steps | Measured/scaled wall time | Outputs |
 |---|---|---|---|---|
-| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 2000/400/120 | ~4.5 h + prepare (6.28M ghana model) | three checkpoints |
-| `pretrain` | restore → prepare → build → pretrain | 2000 (32.8M tokens) | ~3.8 h at ~2.4k tok/s (6.28M model, run 1 measured) | `pretrain-checkpoint` |
+| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 2000/400/120 | ~2.5–3 h + prepare (4.0M C=128 ghana model) | three checkpoints |
+| `pretrain` | restore → prepare → build → pretrain | 2000 (32.8M tokens) | ~2–2.5 h at ~4k tok/s (4.0M C=128 model; runner tok/s to be re-measured — laptop A/B measured 669 vs 418 tok/s at C=192) | `pretrain-checkpoint` |
 | `sft` | prepare → sft (loads cached pretrain) | 400 | ~25 min (smoke-scaled) | `sft-checkpoint` |
 | `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 120 | ~5 min (smoke-scaled) | `dpo-checkpoint` |
 | `eval` | prepare → eval (loads DPO/SFT/pretrain) | n/a | < 5 min | run summary only |
