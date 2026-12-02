@@ -54,7 +54,7 @@ if [ ! -d "$DATA/qa_docx" ] || [ -z "$(ls "$DATA/qa_docx" 2>/dev/null)" ]; then
   bash "$ROOT/tools/convert_docx.sh" || log "docx conversion had failures; continuing"
 fi
 if ! stage_done qa; then
-  log "stage Q: building SFT/DPO/GRPO from past questions"
+  log "stage Q: building SFT/DPO from past questions"
   "$ROOT/tools/ghcorpus" qa "$DATA/qa_docx" "$DATA/ghana_qa_sft.jsonl" \
       "$DATA/ghana_dpo.jsonl" "$DATA/ghana_grpo.jsonl" && mark qa
 else
@@ -79,7 +79,7 @@ python3 "$ROOT/tools/manifest.py" || log "manifest skipped (python3 unavailable)
 
 # 7. report
 "$ROOT/tools/ghcorpus" stats "$DATA/ghana_pretrain.txt" "$DATA/ghana_val.txt" \
-    "$DATA/ghana_sft.jsonl" "$DATA/ghana_dpo.jsonl" "$DATA/ghana_grpo.jsonl" \
+    "$DATA/ghana_sft.jsonl" "$DATA/ghana_dpo.jsonl" \
     "$DATA/ghana_convo.jsonl" 2>/dev/null | sed 's/^/[corpus] /'
 
 log "pipeline complete. Next:"
