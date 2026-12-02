@@ -287,6 +287,11 @@ ref_checkpoint = "checkpoints/sft.bin"
 # uenr_config_validate) but are inert here: the GRPO phase was removed
 # from the training pipeline and scripts. They exist only so the TOML
 # parses; do not run grpo against this profile.
+[ppo]
+clip_ratio = 0.2
+kl_coef = 0.02
+rollouts = 4
+
 [grpo]
 group_size = 8
 kl_coef = 0.02
