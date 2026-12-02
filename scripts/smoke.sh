@@ -78,7 +78,6 @@ function q(s) { return "\"" s "\"" }
         if (key == "lora_out")    { print "lora_out = " q(tmp "/checkpoints/lora.bin"); next }
         if (key == "dpo_out")     { print "dpo_out = " q(tmp "/checkpoints/dpo.bin"); next }
         if (key == "ppo_out")     { print "ppo_out = " q(tmp "/checkpoints/ppo.bin"); next }
-        if (key == "grpo_out")    { print "grpo_out = " q(tmp "/checkpoints/grpo.bin"); next }
     }
     if (sec == "datasets.pretrain") {
         if (key == "paths")     { print "paths = [" q(tmp "/data/raw.txt") "]"; next }
