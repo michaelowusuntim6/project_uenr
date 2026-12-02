@@ -112,7 +112,9 @@ and JSON constraints. `make check` builds everything including benchmarks.
   model is absent; optimizer initialization is idempotent and a mismatch in
   optimizer kind fails instead of silently dropping state.
 - DPO/PPO/GRPO fail closed when the policy or reference checkpoint is missing;
-  PPO/GRPO use the k1 reference KL with a correct gradient.
+  PPO/GRPO use the k1 reference KL with a correct gradient.  (GRPO is legacy
+  C capability: it was removed from the pipeline after it measurably damaged
+  the LM — pol_loss ~8, ppl 49k on the run-1 model.)
 
 ## Correctness and release pass (2026-11-17)
 
