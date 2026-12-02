@@ -31,8 +31,10 @@
 - Runtime AVX2+FMA dispatch (GEMM/GEMV, attention, RMSNorm, SwiGLU,
   softmax-CE, AdamW, RoPE, INT8/Q4 KV) and opt-in AVX-512 GEMM/attention;
   the Ivy Bridge path remains the laptop default.
-- Cloud config tuned to batch 64 / LR 1.41e-3, step defaults sized to the
-  ~26M-token budget; batch_size/lr are workflow inputs.
+- Cloud defaults now match the v2 plan: pretrain 2000 steps @ lr 5e-4 on the
+  deduped 102 MB ghana corpus (batch 64 winners came from run 1; run 1 also
+  showed run-1-overfit, so v2 re-trains from scratch on deduped data).
+  batch_size/lr remain workflow inputs.
 - Batch/LR sweep, AVX-512, and post-saturation measurements are recorded in
   `docs/ARCH_OPTIMIZATION.md`.
 - INT8 KV default with batched/continuous inference support, and a shared
@@ -44,9 +46,9 @@
 
 ## Next
 
-1. **Dispatch the first real `pipeline` run** (1600 pretrain + 1000 SFT +
-   600 DPO, ~2.5 h including prepare) and verify the stable
-   checkpoints improve on init.
+1. **Dispatch the fresh 2000-step pretrain on the deduped corpus** (lr 5e-4,
+   wd 0.2, ~3.8 h) and verify held-out val loss < 6.0 before chaining
+   SFT (400) → DPO (120).  GRPO stays skipped.
 2. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
    KV, HCA/CSA hybrid attention, bounded replay, QAT-heavy variants. These
    are experiments, not defaults.
