@@ -40,11 +40,22 @@
 - [x] P1.5 (qa/dpo outputs are question-driven, unchanged by chunk dedup — no regen needed)
 - [ ] P1.5-regen (dropped) `ghana_qa_sft/dpo/grpo`? — grpo removed in Phase 3;
       regenerate qa/dpo files; rebuild merged `ghana_sft.jsonl`.
-- [ ] P1.6 Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
+- [x] P1.6 — DeepSeek-V4.1-Flash review found 5 real defects; all fixed:
+      hs_add self-counting/poisoning (split hs_has/hs_put; spans inserted
+      only for kept chunks), HSet unbounded probe (rehash at 70% load),
+      16-candidate cap -> 64, band registration ignores nsh guard, latent
+      buf_free-after-trim on blank-line emit; JACC_MIN 45->42 (realized
+      ~0.70), band keys computed once, static asserts added.
+      MEASURED re-chunk after fixes: chunks=94219 val_chunks=3488
+      dups=70826 near_dups=7553 boilerplate(self-rep+global)=40
+      train=102.0MB val=3.9MB (8.4 s). The old 16,182 boilerplate count
+      was an artifact of the self-counting bug; real prose is span-unique.
+      Diagnostic: v1-trained model on v2 val: 9.16 (was 9.31 on v1 val). Sub-agent A (GLM-5.3-Flash or DeepSeek-V4.1-Flash): independent
       correctness review of the MinHash code; fix anything real found.
 
 ## Phase 2 — HF dataset refresh + release cleanup
-- [ ] P2.1 Upload deduped corpus to HF `michaelowusuntim6/ghana-education-corpus`
+- [x] P2.1 — deduped v2 corpus + updated card uploaded to HF
+      (michaelowusuntim6/ghana-education-corpus); verified HF_UPLOAD_DONE. Upload deduped corpus to HF `michaelowusuntim6/ghana-education-corpus`
       (new commit: train/val/sft/dpo/manifest/README with new stats).
 - [ ] P2.2 Point `config/uenr.ghana.toml` dataset recipes at HF resolve URLs.
 - [ ] P2.3 Delete every release asset: dataset-ghana-* (all), pretrain-

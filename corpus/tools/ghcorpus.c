@@ -488,9 +488,14 @@ static void norm_key(const char *in, size_t n, Buf *b) {
 #define NSIG 64
 #define NBANDS 16
 #define BROWS 4
-#define JACC_MIN 45              /* of NSIG lanes: 45/64 = 0.703 */
+#define JACC_MIN 42              /* of NSIG lanes: 42/64 = 0.656 realized
+                                    ~0.70 with 64-lane sampling noise */
+_Static_assert(NSIG == NBANDS * BROWS, "banding must cover the signature");
+_Static_assert(JACC_MIN <= NSIG, "threshold within signature size");
 #define SPAN_NGRAM 10
 #define SPAN_OVERLAP_PCT 40      /* drop if >=40% of spans seen before */
+#define SPAN_SELFREP_PCT 40      /* drop if >=40% of spans repeat WITHIN the
+                                    chunk (tables, exercise lists, keys) */
 
 static uint64_t mix64(uint64_t x) {
     x += 0x9E3779B97F4A7C15ULL;
@@ -556,19 +561,48 @@ static int bt_add(BTable *t, uint64_t key, int32_t idx) {
     return 0;
 }
 
-/* global seen-set for span hashes (open addressing, 0 = empty; 0 -> 1) */
+/* global seen-set for span hashes (open addressing, 0 = empty; 0 -> 1).
+ * Lookup (hs_has) and insert (hs_put) are separate so that counting never
+ * mutates the set: a chunk's own repeated spans must not count as
+ * "already seen", and spans of chunks later dropped must never poison
+ * the set. Grows by rehash at 70% load; refuses (returns 0) if full. */
 typedef struct { uint64_t *keys; size_t nslots, count; } HSet;
 static void hs_init(HSet *t, size_t nslots) {
     t->keys = calloc(nslots, sizeof(uint64_t));
     if (!t->keys) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
     t->nslots = nslots; t->count = 0;
 }
-static int hs_add(HSet *t, uint64_t h) {
+static int hs_has(HSet *t, uint64_t h) {
     if (h == 0) h = 1;
     size_t p = (size_t)(h & (uint64_t)(t->nslots - 1));
     for (;;) {
-        if (t->keys[p] == 0) { t->keys[p] = h; t->count++; return 1; }
-        if (t->keys[p] == h) return 0;
+        if (t->keys[p] == 0) return 0;
+        if (t->keys[p] == h) return 1;
+        p = (p + 1) & (t->nslots - 1);
+    }
+}
+static void hs_grow(HSet *t) {
+    size_t old_n = t->nslots;
+    uint64_t *old = t->keys;
+    t->nslots *= 2;
+    t->keys = calloc(t->nslots, sizeof(uint64_t));
+    if (!t->keys) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+    t->count = 0;
+    for (size_t i = 0; i < old_n; i++)
+        if (old[i]) {
+            size_t p = (size_t)(old[i] & (uint64_t)(t->nslots - 1));
+            while (t->keys[p]) p = (p + 1) & (t->nslots - 1);
+            t->keys[p] = old[i]; t->count++;
+        }
+    free(old);
+}
+static void hs_put(HSet *t, uint64_t h) {
+    if (h == 0) h = 1;
+    if (t->count * 10 >= t->nslots * 7) hs_grow(t);
+    size_t p = (size_t)(h & (uint64_t)(t->nslots - 1));
+    for (;;) {
+        if (t->keys[p] == 0) { t->keys[p] = h; t->count++; return; }
+        if (t->keys[p] == h) return;
         p = (p + 1) & (t->nslots - 1);
     }
 }
@@ -622,28 +656,54 @@ static void chunk_emit(DedupCtx *d, const char *cs, size_t cn, int is_val) {
     }
 
     int drop = 0;
+    uint64_t bk[NBANDS];
+    for (int b = 0; b < NBANDS; b++)
+        bk[b] = fnv1a((const char *)(sig + b * BROWS), BROWS * sizeof(uint64_t));
+
     /* 1. LSH candidate lookup across all bands; verify by lane agreement */
     if (nsh) {
         for (int b = 0; b < NBANDS && !drop; b++) {
-            uint64_t bk = fnv1a((const char *)(sig + b * BROWS), BROWS * sizeof(uint64_t));
-            size_t p = (size_t)(bk & (d->bands[b].nslots - 1));
+            size_t p = (size_t)(bk[b] & (d->bands[b].nslots - 1));
             int checked = 0;
             for (int32_t e = d->bands[b].head[p]; e != -1 && !drop; e = d->bands[b].ents[e].next) {
-                if (d->bands[b].ents[e].key != bk) continue;
+                if (d->bands[b].ents[e].key != bk[b]) continue;
                 int32_t oidx = d->bands[b].ents[e].idx;
                 int agree = 0;
                 for (int i = 0; i < NSIG; i++) agree += (sig[i] == d->sigs[oidx][i]);
                 if (agree >= JACC_MIN) drop = 1;
-                if (++checked >= 16) break; /* enough candidates */
+                if (++checked >= 64) break; /* candidate budget per band */
             }
         }
         if (drop) (*d->near_dups)++;
     }
 
-    /* 2. boilerplate-overality on 10-word spans */
+    /* 2a. chunk-internal repetition on 10-word spans: a chunk that repeats
+     *     itself (tables, exercise lists, answer keys) is low-information
+     *     and drives rote memorization */
+    if (!drop && nspan) {
+        /* sort a copy of the span hashes and count duplicates */
+        uint64_t *sorted = malloc(nspan * sizeof(uint64_t));
+        if (!sorted) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
+        memcpy(sorted, sp, nspan * sizeof(uint64_t));
+        for (size_t i = 1; i < nspan; i++) {          /* insertion sort: nspan is small */
+            uint64_t v = sorted[i];
+            size_t j = i;
+            while (j > 0 && sorted[j - 1] > v) { sorted[j] = sorted[j - 1]; j--; }
+            sorted[j] = v;
+        }
+        long long uniq = 1;
+        for (size_t i = 1; i < nspan; i++) uniq += (sorted[i] != sorted[i - 1]);
+        free(sorted);
+        if (uniq * 100 < (long long)nspan * (100 - SPAN_SELFREP_PCT)) {
+            drop = 1;
+            (*d->bloat_dups)++;
+        }
+    }
+
+    /* 2b. global span overlap against earlier KEPT chunks (count only) */
     if (!drop && nspan) {
         long long seen = 0;
-        for (size_t i = 0; i < nspan; i++) seen += hs_add(&d->spans, sp[i]) == 0;
+        for (size_t i = 0; i < nspan; i++) seen += hs_has(&d->spans, sp[i]);
         if (seen * 100 >= (long long)nspan * SPAN_OVERLAP_PCT) {
             drop = 1;
             (*d->bloat_dups)++;
@@ -658,10 +718,9 @@ static void chunk_emit(DedupCtx *d, const char *cs, size_t cn, int is_val) {
             if (!d->sigs) { fprintf(stderr, "ghcorpus: oom\n"); exit(2); }
         }
         memcpy(d->sigs[d->nsig], sig, sizeof sig);
-        for (int b = 0; b < NBANDS; b++) {
-            uint64_t bk = fnv1a((const char *)(sig + b * BROWS), BROWS * sizeof(uint64_t));
-            bt_add(&d->bands[b], bk, (int32_t)d->nsig);
-        }
+        if (nsh)
+            for (int b = 0; b < NBANDS; b++)
+                bt_add(&d->bands[b], bk[b], (int32_t)d->nsig);
         d->nsig++;
 
         Buf *dst = is_val ? d->val : d->train;
@@ -750,10 +809,10 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
                 /* paragraph boundary: below-min paragraphs are kept and
                    merged into the next one (headings + short facts survive) */
                 if (cur.n >= 300) {
-                    for (size_t i = 0; i < cur.n; i++)
-                        if (cur.s[i] == '\n') cur.s[i] = ' ';
-                    trim_line((const char **)&cur.s, &cur.n);
-                    chunk_emit(&d, cur.s, cur.n, is_val);
+                    const char *cs = cur.s;
+                    size_t cn = cur.n;
+                    trim_line(&cs, &cn);
+                    chunk_emit(&d, cs, cn, is_val);
                     buf_free(&cur);
                 } /* else: keep accumulating (merge short paragraphs forward) */
             } else {
@@ -761,7 +820,6 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
                 buf_reserve(&cur, ln);
                 memcpy(cur.s + cur.n, ls, ln); cur.n += ln; cur.s[cur.n] = 0;
                 if (cur.n >= 1400) {
-                    for (size_t i = 0; i < cur.n; i++) if (cur.s[i] == '\n') cur.s[i] = ' ';
                     chunk_emit(&d, cur.s, cur.n, is_val);
                     buf_free(&cur);
                 }
@@ -771,8 +829,6 @@ static int cmd_chunk(const char *clean_dir, const char *train_out, const char *v
         (void)line;
         /* flush the trailing buffer: never lose the last paragraphs */
         if (cur.n >= 40) {
-            for (size_t i = 0; i < cur.n; i++)
-                if (cur.s[i] == '\n') cur.s[i] = ' ';
             const char *cs = cur.s;
             size_t cn = cur.n;
             trim_line(&cs, &cn);
