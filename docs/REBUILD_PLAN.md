@@ -151,7 +151,9 @@
       → C=128 trains 1.6× faster on this CPU. Decision: C=128/FF=128
       (4×32 heads) wins on the laptop; cloud runner speed scales
       similarly (same bound: active weights 4.3 MB > 3 MB L3 at C=192).
-      Config change pending in P5.2 commit.
+      Config change applied: config/uenr.ghana.toml now hidden=128,
+      heads=4, ffn=128 (commit after the plan note). Sub-agent C
+      (GLM-5.3-Flash) reviews the cache reasoning vs src/gemm below.
 - [ ] P5.3 Encode winning threads/tile/pin/SIMD into config comments +
       this file. Sub-agent C reviews the cache-reasoning vs src/gemm.
 
