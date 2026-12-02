@@ -9,7 +9,7 @@
 set -euo pipefail
 
 PHASE=${1:?phase}
-STEPS=${2:-20}
+STEPS=${2:?usage: run_phase.sh <phase> <steps>}
 REPO=${GITHUB_REPOSITORY:-michaelowusuntim6/project_uenr}
 CFG=${UENR_CONFIG:-config/uenr.toml}
 BIN=./uenr
@@ -53,17 +53,17 @@ esac
 case "$PHASE" in
   pretrain)
       need_file data/train.bin dataset-pretrain \
-        "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStories-train.txt"
+        "see [datasets.pretrain].url in $CFG"
       need_file data/val.bin dataset-pretrain "derived from the pretrain split"
       ;;
   sft)
       need_file data/sft.jsonl dataset-sft \
-        "https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct/resolve/main/TinyStories-Instruct-valid.txt"
+        "see [datasets.sft].url in $CFG"
       need_file checkpoints/pretrain.bin pretrain-checkpoint "pretrain phase"
       ;;
   dpo)
       need_file data/pairs.jsonl dataset-dpo \
-        "derived from dataset-sft (or HuggingFaceH4/ultrafeedback_binarized)"
+        "see [datasets.dpo].url in $CFG"
       need_file checkpoints/pretrain.bin pretrain-checkpoint "pretrain phase"
       need_file checkpoints/sft.bin sft-checkpoint "sft phase"
       ;;
