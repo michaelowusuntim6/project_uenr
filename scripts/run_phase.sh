@@ -45,7 +45,7 @@ dl() { # tag asset
 case "$PHASE" in
   sft) dl pretrain-checkpoint pretrain.bin ;;
   eval) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin
-        dl dpo-checkpoint dpo.bin; dl grpo-checkpoint grpo.bin ;;
+        dl dpo-checkpoint dpo.bin ;;
   dpo) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin ;;
   grpo) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin
         dl dpo-checkpoint dpo.bin ;;
@@ -108,12 +108,9 @@ case "$PHASE" in
             CMD="$BIN sft --steps $STEPS --load checkpoints/pretrain.bin --config $CFG" ;;
   dpo)      OUT=$(cfg_value dpo_out)
             CMD="$BIN dpo --steps $STEPS --load checkpoints/sft.bin --ref checkpoints/pretrain.bin --config $CFG" ;;
-  grpo)     OUT=$(cfg_value grpo_out)
-            LOAD=checkpoints/sft.bin; [ -s checkpoints/dpo.bin ] && LOAD=checkpoints/dpo.bin
-            CMD="$BIN grpo --steps $STEPS --load $LOAD --ref checkpoints/pretrain.bin --config $CFG" ;;
   eval)     OUT=""
             LOAD=checkpoints/pretrain.bin
-            for p in grpo dpo sft; do
+            for p in dpo sft; do
                 [ -s "checkpoints/$p.bin" ] && { LOAD="checkpoints/$p.bin"; break; }
             done
             CMD="$BIN eval --load $LOAD --config $CFG --batches 4 --seq 256" ;;
