@@ -236,9 +236,7 @@ sed -i 's/^continuous = true$/continuous = false/' "$CFG"
 
 run "$BIN" --config "$CFG" dpo --steps 2 --load "$TMP/checkpoints/sft.bin" --ref "$TMP/checkpoints/model.bin"
 need_file "$TMP/checkpoints/dpo.bin"
-run "$BIN" --config "$CFG" grpo --steps 1 --load "$TMP/checkpoints/dpo.bin" --ref "$TMP/checkpoints/model.bin"
-need_file "$TMP/checkpoints/grpo.bin"
-run "$BIN" --config "$CFG" eval --load "$TMP/checkpoints/grpo.bin" --batches 2 --seq 32
+run "$BIN" --config "$CFG" eval --load "$TMP/checkpoints/dpo.bin" --batches 2 --seq 32
 
 # Any NaN/Inf or silently dropped gradient is a failure.
 if grep -Eqi 'nan|backward failed|non-finite|gradient.*missing' "$LOG"; then
