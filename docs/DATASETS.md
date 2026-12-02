@@ -57,7 +57,6 @@ the **first** entry in `paths`. Additional paths must already exist locally
 | pretrain | `[datasets.pretrain]` | `text_lines` | `data/train.bin`, `data/val.bin` (UDAT) | `uenr train` |
 | SFT | `[datasets.sft]` | `jsonl_prompt_completion`, `jsonl_messages` | `data/sft.jsonl` | `uenr sft` |
 | DPO | `[datasets.dpo]` | `jsonl_prompt_chosen_rejected` | `data/pairs.jsonl` | `uenr dpo` |
-| GRPO | `[datasets.rl]` | `jsonl_prompt_only` | `data/rl_prompts.jsonl` | `uenr grpo` |
 | reward (legacy) | `[datasets.reward]` | `jsonl_prompt_response_label` | `data/reward_pairs.jsonl` | `uenr train-rm` (retired) |
 | eval | `[datasets.eval]` | `bin` / no paths | uses `data/val.bin` | `uenr eval` |
 | LoRA (legacy) | `[datasets.lora]` | `inherit`, JSONL messages/prompt-completion | `data/lora.jsonl` | `uenr lora` (retired) |
@@ -107,7 +106,7 @@ All three fields are required and non-empty:
 {"prompt":"Tell me a story","chosen":"Once upon a time a fox ran home.","rejected":"home ran fox a time upon Once."}
 ```
 
-### GRPO — `jsonl_prompt_only`
+### `jsonl_prompt_only` (supported format, unused by the current pipeline)
 
 Only a prompt is required; completions are sampled live:
 
@@ -115,9 +114,6 @@ Only a prompt is required; completions are sampled live:
 {"prompt":"What is 12 + 7?"}
 {"prompt":"Tell me about the moon."}
 ```
-
-Arithmetic prompts of the form `a + b`, `a - b`, `a * b` (also `x`/`×`)
-activate the R1 exact-answer verifier (`[rl].reward_verify`).
 
 ### reward (legacy) — `jsonl_prompt_response_label`
 
@@ -210,7 +206,6 @@ workflow never runs Python or reads parquet.
 | pretrain | `data/tinystories_train.txt` | `dataset-pretrain` / `tinystories_train.txt` |
 | SFT | `data/sft_tinystories.jsonl` | `dataset-sft` / `sft_tinystories.jsonl` |
 | DPO | `data/prefs_tinystories.jsonl` | `dataset-dpo` / `prefs_tinystories.jsonl` |
-| GRPO | `data/rl_prompts.jsonl` | `dataset-rl` / `rl_prompts.jsonl` |
 
 These are the datasets used by the current full run; override any of them in
 the TOML and the next workflow dispatch follows the new recipe.
@@ -219,7 +214,8 @@ the TOML and the next workflow dispatch follows the new recipe.
 ## Ghana Education Corpus profile
 
 `config/uenr.ghana.toml` points every phase at the locally built Ghana
-Education Corpus (English-only MoE/NaCCA textbooks + BECE/WASSCE past
+Education Corpus (English-only NaCCA textbooks + BECE/WASSCE past
 questions + teaching/tool-call dialogues). See [CORPUS.md](CORPUS.md) for
-the build and `corpus/PROGRESS.md` for the checklist. The files are cached
-as release assets `dataset-ghana-pretrain/sft/dpo/rl` for cloud runs.
+the build and `corpus/PROGRESS.md` for the checklist. The files are
+published at https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus
+and the runner downloads them from there via the `[datasets.*].url` recipes.
