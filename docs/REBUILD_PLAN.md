@@ -150,12 +150,24 @@
       C=128/FF=128 (4.02M/0.55M active): 669 tok/s, 10.6 GFLOP/s
       → C=128 trains 1.6× faster on this CPU. Decision: C=128/FF=128
       (4×32 heads) wins on the laptop; cloud runner speed scales
-      similarly (same bound: active weights 4.3 MB > 3 MB L3 at C=192).
+      similarly.
       Config change applied: config/uenr.ghana.toml now hidden=128,
-      heads=4, ffn=128 (commit after the plan note). Sub-agent C
-      (GLM-5.3-Flash) reviews the cache reasoning vs src/gemm below.
-- [ ] P5.3 Encode winning threads/tile/pin/SIMD into config comments +
-      this file. Sub-agent C reviews the cache-reasoning vs src/gemm.
+      heads=4, ffn=128.
+- [x] P5.3 Sub-agent C (GLM-5.3-Flash) review returned. Verdict: C=128
+      is sound for laptop AND runner — but the mechanism is FLOP
+      reduction, not L3 fit. Evidence: back-computed delivered rate is
+      flat ~10.6 GFLOP/s across C=192/160/128 (a true cache-fit would
+      raise it); the true per-step working set (8.4 MB tied embedding
+      at C=128, ~1 GiB logits+dlogits streams, 268 MB attention probs)
+      exceeds the 3 MB L3 in every variant; ~75–80% of step FLOPs are
+      the C-scaled tied-embedding logits GEMM. Kernel check: NB=96
+      panels — N=128 = 96+32 tail (handled), N=192 = 2×96 (no tail);
+      both fine, heads=4/hd=32 hits no assumptions, no stale 192
+      hardcodes for the ghana profile (test_config expects 192 only for
+      uenr.toml). Config comment + this note reworded accordingly.
+- [x] P5 threads/pin/SIMD encoded: laptop = 2 threads pinned to the
+      physical cores (0,2); runner = 4 (dedicated vCPUs). avx2 not
+      available on this CPU; runtime auto-dispatch stays.
 
 ## Phase 6 — Full end-to-end local test
 - [ ] P6.1 `make && make test` green.
