@@ -120,7 +120,7 @@
 ## 8. CLI and launcher
 
 - [x] `uenr` subcommands: config, tok-train, prepare, train, sft, lora, dpo,
-      ppo, grpo, infer, bench, selftest.
+      ppo, infer, bench, selftest.
 - [x] `uenr-menu`: numbered 1..17, 17=Exit; every action returns to menu after
       Enter; toolchain check/install offer; clean confirmation.
 - [x] menu calls inference in-process so piped stdin works.

@@ -11,7 +11,7 @@
 
 UENR is a complete dependency-free C system: byte-level BPE, streaming data
 preparation, and a strict linear training pipeline
-(**pretrain -> SFT -> DPO -> GRPO -> eval**) where each phase loads the
+(**pretrain -> SFT -> DPO -> eval**) where each phase loads the
 previous checkpoint. LoRA/QLoRA, PPO and the learned reward model were
 retired from the CLI/menu/workflow after the DeepSeek adaptation study
 (`docs/ADAPT.md`); their code and tests remain as legacy research. The system
@@ -37,7 +37,7 @@ make test                   # all test binaries pass
 ./uenr eval                 # val loss/ppl, tokenizer + generation metrics
 ./uenr infer --prompt "Once upon a time" --tokens 128 --greedy
 ./uenr infer --batch prompts.txt --tokens 20 --greedy
-./uenr sft|dpo|grpo --steps N
+./uenr sft|dpo --steps N
 scripts/train_pipeline.sh --short   # 4/4/2/2 linear pipeline
 ./uenr bench --size 256
 ./uenr-menu                 # interactive; last option exits
@@ -64,7 +64,7 @@ retrain.
 | KV at 1M (optional eviction) | ~388 rows ≈ 24 KiB INT8 (~0.1 MB FP32) |
 | Default KV precision | INT8 (64 B/token at 1M, ~1.04× FP32 decode, 4.5e-3 max logit error) |
 | SFT packing | 733 vs 643 tok/s (1.14×) at seq 128 |
-| GRPO verifier | exact-answer arithmetic rule reward, zero-variance skip, reference refresh 400 |
+| GRPO (legacy, removed from pipeline) | exact-answer arithmetic rule reward, zero-variance skip, reference refresh 400 |
 | True Muon | opt-in only: 75× the Adafactor step cost |
 | Inference RSS at 64k ctx | 150.8 MB (was 985.8 MB) |
 | Attention-prob checkpointing | S=1024 RSS 610→463 MB (1.32× less, 0.86× speed) |

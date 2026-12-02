@@ -295,7 +295,7 @@ L = -log σ(βΔ)
 Per-token `dlogits = softmax - onehot` is scaled by these coefficients and fed
 to the ordinary transformer backward pass.
 
-## 15. PPO and GRPO
+## 15. PPO and GRPO (legacy — not in the current pipeline)
 
 Rollouts are sampled from the policy; reward is a configurable heuristic
 (format bonus, length target, repetition penalty).

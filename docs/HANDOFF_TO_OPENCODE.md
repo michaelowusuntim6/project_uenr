@@ -21,7 +21,7 @@ State at handoff:
 - Workflow: `.github/workflows/train.yml` on `master`, manual
   `workflow_dispatch` with `mode`, per-phase step counts, and dataset
   bootstrap toggle. Modes: **pipeline**, smoke, bench, pretrain, sft, dpo,
-  grpo, eval. `pipeline` is strictly linear: pretrain -> SFT -> DPO -> GRPO
+  eval. `pipeline` is strictly linear: pretrain -> SFT -> DPO -> eval
   -> eval, each job downloading the previous phase checkpoint.
 - Actions UI:
   https://github.com/michaelowusuntim6/project_uenr/actions/workflows/train.yml
@@ -53,7 +53,7 @@ SIMD/throughput (runs 44375533674 and 44383949635):
 
 Stable release assets: `dataset-pretrain`, `dataset-sft`, `dataset-dpo`,
 `dataset-rl`; checkpoint tags `pretrain-checkpoint`, `sft-checkpoint`,
-`dpo-checkpoint`, `grpo-checkpoint` (each also carries `tokenizer.bin`).
+`dpo-checkpoint` (each also carries `tokenizer.bin`; grpo-checkpoint removed later).
 `tiny-stories-dataset` was not modified.
 
 ## Local GitHub orchestration
@@ -75,7 +75,7 @@ Stable release assets: `dataset-pretrain`, `dataset-sft`, `dataset-dpo`,
   steps). Cloud `mode=pipeline` runs the same order.
 - Retired from the CLI/menu/workflow: LoRA/QLoRA, PPO and the learned reward
   model. Low-level code and tests remain; they are not part of the supported
-  pipeline. GRPO uses the `[rl]` heuristic reward.
+  pipeline (GRPO was removed from the pipeline in a later iteration).
 - Dataset selection and cold-cache fetching are driven by `[datasets.*]` in
   `config/uenr.toml`; `scripts/bootstrap_datasets.sh` reads `uenr datasets`, so
   browser and scripted workflow dispatches need no workflow edit. Formats:
@@ -92,10 +92,10 @@ Stable release assets: `dataset-pretrain`, `dataset-sft`, `dataset-dpo`,
 ## Remaining work
 
 1. **Dispatch `mode=pipeline` manually** — the first real training run
-   (1600 pretrain + 1000 SFT + 600 DPO + 400 GRPO, roughly 2.5–3 h including
+   (1600 pretrain + 1000 SFT + 600 DPO, roughly 2.5 h including
    prepare at the tuned batch-64/AVX-512 defaults).
 2. **Verify the checkpoints** from that run: `pretrain-checkpoint`,
-   `sft-checkpoint`, `dpo-checkpoint`, `grpo-checkpoint` should contain
+   `sft-checkpoint`, `dpo-checkpoint` should contain
    trained models (val loss below init; SFT loss dropped by at least 1.0).
 3. **Remaining ADAPT experiments** are listed as pending in
    `docs/CHECK_LIST03.md` (MLA-style latent KV, HCA/CSA, bounded replay,
