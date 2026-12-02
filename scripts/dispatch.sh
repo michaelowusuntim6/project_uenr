@@ -41,7 +41,7 @@ LIST=0
 STATUS=0
 EXTRA=()
 
-usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -90,9 +90,9 @@ if [ -n "$STEPS" ] && [ -z "$step_key" ]; then
 fi
 
 ARGS=(-R "$UENR_GH_REPO" --ref "$REF" -f "mode=$MODE")
-[ -n "$step_key" ] && [ -n "$STEPS" ] && ARGS+=(-f "$step_key=$STEPS")
-[ -n "$BATCH" ] && ARGS+=(-f "batch_size=$BATCH")
-[ -n "$LR" ] && ARGS+=(-f "lr=$LR")
+if [ -n "$step_key" ] && [ -n "$STEPS" ]; then ARGS+=(-f "$step_key=$STEPS"); fi
+if [ -n "$BATCH" ]; then ARGS+=(-f "batch_size=$BATCH"); fi
+if [ -n "$LR" ]; then ARGS+=(-f "lr=$LR"); fi
 ARGS+=(-f "bootstrap_datasets=$BOOTSTRAP")
 ARGS+=("${EXTRA[@]}")
 
