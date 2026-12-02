@@ -1,5 +1,8 @@
 # CHECK_LIST03 — pipeline simplification, CPU adaptation and inference defaults
 
+> **Historical record.** GRPO-related items below were implemented then the
+> GRPO phase was removed from the pipeline (see [REBUILD_PLAN.md](REBUILD_PLAN.md)).
+
 This is the active work checklist for the post-ADAPT pass. Status keys:
 
 - `[x]` applied and verified

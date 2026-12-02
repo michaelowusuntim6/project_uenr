@@ -1,5 +1,9 @@
 # UENR CHECK_LIST — optimization + architecture program
 
+> **Historical record** (items 1–58, completed). Some items mention GRPO,
+> which was later removed from the training pipeline — see
+> [REBUILD_PLAN.md](REBUILD_PLAN.md) for the current pipeline.
+
 > Living execution plan. **One numbered item = one implementation + tests + a
 > measured xN + one git commit.** Update this file in the same commit.
 >
