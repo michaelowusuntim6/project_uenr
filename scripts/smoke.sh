@@ -155,9 +155,6 @@ function q(s) { return "\"" s "\"" }
     if (sec == "ppo") {
         if (key == "rollouts") { print "rollouts = 2"; next }
     }
-    if (sec == "grpo") {
-        if (key == "group_size") { print "group_size = 2"; next }
-    }
     if (sec == "reward") {
         if (key == "steps")      { print "steps = 4"; next }
         if (key == "checkpoint") { print "checkpoint = " q(tmp "/checkpoints/reward.bin"); next }
