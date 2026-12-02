@@ -47,8 +47,6 @@ case "$PHASE" in
   eval) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin
         dl dpo-checkpoint dpo.bin ;;
   dpo) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin ;;
-  grpo) dl pretrain-checkpoint pretrain.bin; dl sft-checkpoint sft.bin
-        dl dpo-checkpoint dpo.bin ;;
 esac
 
 # ---------------------------------------------------------------- data checks
@@ -68,12 +66,6 @@ case "$PHASE" in
         "derived from dataset-sft (or HuggingFaceH4/ultrafeedback_binarized)"
       need_file checkpoints/pretrain.bin pretrain-checkpoint "pretrain phase"
       need_file checkpoints/sft.bin sft-checkpoint "sft phase"
-      ;;
-  grpo)
-      need_file data/rl_prompts.jsonl dataset-rl \
-        "derived from dataset-sft (or mlabonne/smoltldr)"
-      need_file checkpoints/pretrain.bin pretrain-checkpoint "pretrain phase"
-      need_file checkpoints/dpo.bin dpo-checkpoint "dpo phase"
       ;;
   eval)
       need_file data/val.bin dataset-pretrain "pretrain validation split"
