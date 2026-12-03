@@ -102,9 +102,12 @@ while IFS=$'\x1f' read -r phase idx path tag asset url derive dpath cfrom cto li
         fail=1
         continue
     fi
-    if [ "$idx" != 1 ]; then
+    # Any path with its own fetch recipe (url / url2 / derive_from) is
+    # fetchable regardless of index; only a bare extra path is an error.
+    # (config emits a per-path url: paths[1] carries [datasets.X].url2.)
+    if [ "$idx" != 1 ] && [ -z "$url" ] && [ -z "$derive" ]; then
         echo "ERROR: additional path $path (index $idx) for [$phase] is missing" >&2
-        echo "       fetch recipes apply to the first path; provide extra paths locally" >&2
+        echo " no url/url2/derive recipe; provide it locally or add url2 in config" >&2
         fail=1
         continue
     fi
