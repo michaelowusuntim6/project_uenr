@@ -223,6 +223,14 @@
         model_best.bin to the pretrain-checkpoint-run artifact.
       Cost: 8×16384 forward tokens per eval ≈ 1–2% of a 100-step block
       on the runner. make test green.
+- [x] P7.4 Dispatch: run 47095863324 (pretrain 2000, lr 5e-4 explicit,
+      VAL_EVERY=100 — the release will carry the val-selected
+      model_best.bin and the log will contain the full val curve).
+      Babysitter: 30-min interval, bound to THIS thread
+      (scheduled-task:47b41c04; the previous one was bound to a child
+      thread — its polls landed out of view). Gate unchanged: min val
+      < 6.0 → CHAIN_GO (SFT 400 → DPO 120 @ 2e-4), else the val curve
+      decides between a shorter optimum and option 3 (more data).
 - [x] P7.2 Result — CHAIN_HOLD. Run 47043276461 completed 2026-12-03
       09:05 UTC (3.5 h). Two measured findings:
       (a) The adaptive schedule capped the run at 1408 steps (= 1 epoch:
