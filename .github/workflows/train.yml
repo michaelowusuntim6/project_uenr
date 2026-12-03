@@ -235,9 +235,13 @@ jobs:
         env:
           STEPS_INPUT: ${{ inputs.steps_pretrain }}
           MODE: ${{ inputs.mode }}
+          # Val-selected checkpoint (option 2): eval the held-out split
+          # every 100 steps; run_phase publishes model_best.bin when set.
+          VAL_EVERY: 100
         run: |
           chmod +x uenr scripts/run_phase.sh
           STEPS=$STEPS_INPUT; [ "$MODE" = smoke ] && STEPS=20
+          [ "$MODE" = smoke ] && VAL_EVERY=10
           scripts/run_phase.sh pretrain "$STEPS"
       - name: Publish tokenizer with pretrain checkpoint
         run: |
@@ -260,6 +264,7 @@ jobs:
           name: pretrain-checkpoint-run
           path: |
             checkpoints/pretrain.bin
+            checkpoints/model_best.bin
             checkpoints/step_*.bin
           if-no-files-found: warn
           retention-days: 7
