@@ -15,9 +15,9 @@ on:
         default: config/uenr.toml
         type: string
       steps_pretrain:
-        description: "Pretrain steps (1600 x 16384 = 26.2M tokens at batch 64)"
+        description: "Pretrain steps (2000 x 16384 = 32.8M tokens at batch 64)"
         required: false
-        default: "1600"
+        default: "2000"
         type: string
       steps_sft:
         description: "SFT optimizer steps (planned chain: 400)"
@@ -29,16 +29,21 @@ on:
         required: false
         default: "120"
         type: string
+      lr_dpo:
+        description: "DPO learning rate (planned chain: 2e-4)"
+        required: false
+        type: number
+        default: 0.0002
       batch_size:
         description: "Micro-batch size (overrides config; default batch 64)"
         required: false
         type: number
         default: 64
       lr:
-        description: "Learning rate (overrides config; batch-64 winner)"
+        description: "Learning rate (overrides config; corrective-run winner 5e-4)"
         required: false
         type: number
-        default: 0.00141
+        default: 0.0005
       bootstrap_datasets:
         description: "Download/convert datasets on first run (then cached in release tags)"
         required: false
@@ -303,7 +308,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # dpo: 600 steps, target < 10 min.
+  # dpo: 120 steps at lr 2e-4, target < 10 min.
   dpo:
     name: DPO
     runs-on: ubuntu-latest
@@ -320,6 +325,7 @@ jobs:
         env:
           STEPS_INPUT: ${{ inputs.steps_dpo }}
           MODE: ${{ inputs.mode }}
+          LR: ${{ inputs.lr_dpo }}
         run: |
           chmod +x uenr scripts/run_phase.sh
           STEPS=$STEPS_INPUT; [ "$MODE" = smoke ] && STEPS=10
