@@ -204,6 +204,25 @@
       (b) bootstrap idx!=1 guard still rejected paths[1] before the
       url2 curl — run 47042603602 failed exactly there on a cold runner;
       guard now allows any index with its own url/derive recipe.
+- [x] P7.3 Option 2 implemented (user decision): val-selected pretrain
+      checkpoint.
+      * config: [run].val_every (0 = off) — config.h/config.c.
+      * train.c: pretrain val hook — every val_every steps evaluates
+        data/val.bin (8 forward batches, EMA-consistent weights, reuses
+        the training acts buffer), prints `[pretrain] val step X loss Y
+        ppl Z` and saves the best snapshot to
+        <checkpoint_dir>/model_best.bin (marked `*` when improved).
+        Verified locally: fresh 40-step run improved monotonically
+        (6.32 → 6.27 → 6.13 → 6.06), still improving at step 40 — the
+        val optimum lies past 40 steps, the hook will find it in a long
+        run.
+      * main.c: --eval-val-every N override.
+      * run_phase.sh: VAL_EVERY env → --eval-val-every; publish step
+        copies model_best.bin over the final pretrain.bin when present.
+      * train.yml: pretrain job sets VAL_EVERY=100 (smoke 10) and adds
+        model_best.bin to the pretrain-checkpoint-run artifact.
+      Cost: 8×16384 forward tokens per eval ≈ 1–2% of a 100-step block
+      on the runner. make test green.
 - [x] P7.2 Result — CHAIN_HOLD. Run 47043276461 completed 2026-12-03
       09:05 UTC (3.5 h). Two measured findings:
       (a) The adaptive schedule capped the run at 1408 steps (= 1 epoch:
