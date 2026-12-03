@@ -249,6 +249,7 @@ static int set_kv(UenrConfig *c, Section sec, const char *k, const char *v) {
         else if (!strcmp(k, "pin_cpu1")) AS_INT(run.pin_cpu1);
         else if (!strcmp(k, "log_every")) AS_INT(run.log_every);
         else if (!strcmp(k, "checkpoint_every")) AS_INT(run.checkpoint_every);
+        else if (!strcmp(k, "val_every")) AS_INT(run.val_every);
         else if (!strcmp(k, "smt_threads")) AS_INT(run.smt_threads);
         else if (!strcmp(k, "simd")) AS_S(run.simd);
         else if (!strcmp(k, "checkpoint_dir")) AS_S(run.checkpoint_dir);
@@ -985,6 +986,7 @@ void uenr_config_print(const UenrConfig *c) {
            c->train.adafactor, c->train.muon, c->train.muon_ns_iters,
            c->train.block_checkpoint, c->train.recompute_attn,
            c->train.fp16_activations, c->run.checkpoint_every, c->run.resume);
+    printf("[config] val_every=%d\n", c->run.val_every);
     printf("[config] sft_pack=%d\n", c->train.sft_pack);
     printf("[config] swiglu_clamp=%.1f kv=%s evict=%d\n",
            (double)c->train.swiglu_clamp,
