@@ -89,6 +89,9 @@ OUT=""
 case "$PHASE" in
   pretrain)
       OUT=$(cfg_value model_out)
+      # Prefer the val-selected best snapshot when the val hook ran:
+      # model_best.bin (lowest held-out loss) beats the final step on a
+      # corpus that memorizes (v2 finding: train 4.6 vs val 9.6).
       # Resume only the pretrain phase (optimizer/step state is meaningful).
       if [ -s checkpoints/pretrain.bin ]; then
           ln -f checkpoints/pretrain.bin checkpoints/model.bin
@@ -145,6 +148,10 @@ fi
 
 # --------------------------------------------------------------- publish ckpt
 if [ "$PHASE" != "eval" ]; then
+    if [ "$PHASE" = pretrain ] && [ -s "$(cfg_value checkpoint_dir)/model_best.bin" ]; then
+        echo "publish: using val-selected $(cfg_value checkpoint_dir)/model_best.bin"
+        cp "$(cfg_value checkpoint_dir)/model_best.bin" "$OUT"
+    fi
     if [ -z "${OUT:-}" ] || [ ! -s "$OUT" ]; then
         echo "ERROR: $PHASE produced no checkpoint (expected $OUT)" >&2
         summary_row "$PHASE" "$STEPS" "${SECS}s" "$TOKS" "$LOSS" "no-checkpoint"
