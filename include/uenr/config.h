@@ -45,6 +45,9 @@ typedef struct {
     int  pin_cpu1;
     int  log_every;
     int  checkpoint_every;
+    int val_every;      /* pretrain: eval data/val.bin every N steps
+                         * (0 = off); best snapshot ->
+                         * <checkpoint_dir>/model_best.bin */
     int  smt_threads;
     char simd[8];      /* auto | avx1 | avx2 | avx512 */
     char checkpoint_dir[UENR_MAX_STR];
