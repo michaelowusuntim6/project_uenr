@@ -194,7 +194,22 @@
       short SFT/DPO smoke → `infer` sample recorded.
 - [ ] P6.4 Secret/blob sweep; caches cleaned; all work committed/pushed.
 
-## Phase 7 — Cloud run (2000 steps) + babysitter
+## Phase 7 — Cloud run
+- [x] P7.0 preflight (sub-agent C, GLM-5.3-Flash): caught TWO defects
+      before they cost a 2 h run. (a) My P4.2 "defaults" train.yml commit
+      was a silent no-op for steps_pretrain/lr (unasserted replaces) —
+      the first dispatch went out at the overfit lr 1.41e-3 (run
+      47042603602). Fixed with asserted edits: steps_pretrain 2000,
+      lr 5e-4, new lr_dpo input (2e-4) wired into the dpo job.
+      (b) bootstrap idx!=1 guard still rejected paths[1] before the
+      url2 curl — run 47042603602 failed exactly there on a cold runner;
+      guard now allows any index with its own url/derive recipe.
+- [x] P7.1 Dispatch: run 47043276461 (mode=pretrain, steps 2000,
+      lr=0.0005 explicit, uenr_config=ghana). Bootstrap/prepare passed;
+      pretrain in progress. Babysitter: 30-min interval schedule
+      (scheduled-task:07c75836), polls status, recovers timeouts via
+      step_*.bin artifacts (checkpoint_every=100), verifies held-out
+      val locally on completion (CHAIN_GO < 6.0), then self-deletes. (2000 steps) + babysitter
 - [ ] P7.1 Dispatch pretrain 2000 steps (~3.8 h). Babysitter: 30-min
       checks; timeout recovery via step_*.bin artifacts; local val verify
       (bar < 6.0 AND beats 40-step parity 6.50) before chaining
