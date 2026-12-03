@@ -170,6 +170,23 @@
       available on this CPU; runtime auto-dispatch stays.
 
 ## Phase 6 — Full end-to-end local test
+- [x] P6.1 make && make test green (20 suites pass, C=128 tree).
+- [x] P6.2 corpus/pipeline.sh run twice: first run rebuilds all stages,
+      second run skips (4 × "already done"); git tree unchanged after.
+- [x] P6.3 tok-train + prepare --phase all on the v2 corpus: 94,219
+      lines → train 23.15M tokens / val 756k; sft 5,606; dpo 585.
+- [x] P6.4 40-step pretrain at C=128: train ema 8.74, val loss 6.91
+      (ppl 1003), 438–550 tok/s. Parity anchor for C=128; the < 6.0
+      chaining bar stays for the 2000-step run (40-step anchors are
+      size-dependent: 6.28M measured 6.50 val at 40 steps).
+- [x] P6.5 Chain smoke (pretrain 40 → sft 20 → dpo 10 → eval): PASS.
+      DPO descendant val 6.80 — better than its pretrain parent (6.91);
+      the run-1 damage mode (SFT/DPO gibberish) did not reproduce.
+- [x] P6.6 infer sample on dpo.bin: coherent-ish fragments ("The capital
+      of Ghana is ..."), no crash, 545 tok/s decode. Expected quality for
+      40-step weights.
+- [x] P6.7 Secret/blob sweep: no ghp_/hf_/github_pat_ strings in history
+      or tree; data/*.bin, corpus text, checkpoints all gitignored.
 - [ ] P6.1 `make && make test` green.
 - [ ] P6.2 `bash corpus/pipeline.sh` full resumable run on deduped corpus;
       run twice for resume proof.
