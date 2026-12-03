@@ -95,6 +95,12 @@ case "$PHASE" in
           RESUME="--resume"
       fi
       CMD="$BIN train --steps $STEPS $RESUME --config $CFG"
+  # Val-selected pretrain checkpoint (option 2): VAL_EVERY>0 evaluates the
+  # held-out split during training and keeps the best snapshot at
+  # checkpoints/model_best.bin.
+  if [ -n "${VAL_EVERY:-}" ] && [ "$VAL_EVERY" != 0 ]; then
+      CMD="$CMD --eval-val-every $VAL_EVERY"
+  fi
       ;;
   sft)      OUT=$(cfg_value sft_out)
             CMD="$BIN sft --steps $STEPS --load checkpoints/pretrain.bin --config $CFG" ;;
