@@ -2,6 +2,7 @@
 #include "uenr/dataset.h"
 #include "uenr/gemm.h"
 #include "uenr/io.h"
+#include "uenr/math.h"
 #include "uenr/model.h"
 #include "uenr/ops.h"
 #include "uenr/schedule.h"
@@ -114,6 +115,33 @@ static double now_s(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+/* Held-out val loss for the pretrain early-selection hook (option 2 of
+ * the v2 plan): forward-only batches over data/val.bin. Reuses the
+ * training acts buffer between optimizer steps (write_grad = 0). */
+static UenrResult pretrain_val_eval(const UenrConfig *cfg, UenrModel *m,
+                                    UenrGemm *g, UenrActs *a,
+                                    const UenrTokenData *val, UenrRng *vrng,
+                                    int seq, int nseq, int *inputs,
+                                    int *targets, int batches,
+                                    double *out_loss) {
+    int T = nseq * seq;
+    /* acts is sized for the training T_alloc; val batches reuse seq0/micro,
+     * which never exceeds it. */
+    double loss = 0.0;
+    long long count = 0;
+    for (int b = 0; b < batches; b++) {
+        if (uenr_data_batch(val, vrng, seq, nseq, inputs, targets) != 0) break;
+        int c = 0;
+        float l = uenr_model_forward(m, g, a, inputs, T, seq, targets,
+                                     cfg->tok.ignore_index, 0, &c);
+        loss += (double)l;
+        count += c;
+    }
+    if (count == 0) return UENR_ERR_INVALID;
+    *out_loss = loss / (double)count;
+    return UENR_OK;
 }
 
 static UenrResult train_generic(const UenrConfig *cfg, const char *label,
@@ -258,6 +286,26 @@ static UenrResult train_generic(const UenrConfig *cfg, const char *label,
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 
+    /* Option-2 early-selection: periodic held-out val eval + best snapshot. */
+    UenrTokenData valdata;
+    int have_val = 0;
+    UenrRng vrng;
+    float best_val = 1e30f;
+    int best_step = -1;
+    if (!lora && cfg->run.val_every > 0 && !strcmp(label, "pretrain") &&
+        uenr_file_exists(cfg->paths.val_bin) == UENR_OK) {
+        if (uenr_data_load(cfg->paths.val_bin, &valdata) == UENR_OK &&
+            valdata.vocab == cfg->model.vocab_size) {
+            have_val = 1;
+            uenr_rng_seed(&vrng, (uint64_t)cfg->run.seed + 7);
+            printf("[%s] val eval every %d steps (%zu tokens)\n",
+                   label, cfg->run.val_every, valdata.count);
+        } else {
+            fprintf(stderr, "[%s] val_every set but %s unusable; skipping\n",
+                    label, cfg->paths.val_bin);
+        }
+    }
+
     FILE *csv = fopen(cfg->paths.log_csv, "a");
     if (csv) {
         if (ftell(csv) == 0)
@@ -356,6 +404,33 @@ static UenrResult train_generic(const UenrConfig *cfg, const char *label,
             printf("[%s] checkpoint %s\n", label, path);
         }
 
+        if (have_val &&
+            (step % cfg->run.val_every == 0 || step == total_steps)) {
+            double vloss = 0.0;
+            UenrResult vr2 = pretrain_val_eval(cfg, &model, &gemm, &acts,
+                                               &valdata, &vrng, seq0, micro,
+                                               inputs, labels, 8, &vloss);
+            if (vr2 == UENR_OK) {
+                printf("[%s] val step %d/%d loss %.4f ppl %.1f%s\n",
+                       label, step, total_steps, vloss,
+                       (double)uenr_expf((float)vloss),
+                       vloss < best_val ? " *" : "");
+                if (vloss < best_val) {
+                    best_val = vloss;
+                    best_step = step;
+                    char bpath[600];
+                    snprintf(bpath, sizeof(bpath), "%s/model_best.bin",
+                             cfg->run.checkpoint_dir);
+                    uenr_model_save(&model, bpath, step, 1);
+                    printf("[%s] best val %.4f -> %s (step %d)\n",
+                           label, vloss, bpath, step);
+                }
+            } else {
+                fprintf(stderr, "[%s] val eval failed at step %d (err %d)\n",
+                        label, step, (int)vr2);
+            }
+        }
+
         if (uenr_sched_should_stop(&sched, cfg, step, total_steps)) {
             printf("[%s] early stop at step %d (ema %.4f, target %.3f)\n",
                    label, step, (double)sched.ema, (double)cfg->sched.target_loss);
@@ -391,6 +466,7 @@ out:
     free(inputs);
     free(labels);
     free(doc_start);
+    if (have_val) uenr_data_free(&valdata);
     uenr_model_free(&model);
     return final;
 }
