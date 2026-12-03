@@ -115,6 +115,7 @@ int main(int argc, char **argv) {
     const char *prompt = NULL;
     const char *model_path = NULL;
     int steps = 0, tokens = 0, greedy = 0, chat = 0, size = 0;
+    int val_every = 0;
     int batches = 0, seqlen = 0, resume = 0;
     const char *split = NULL;
     const char *batch_path = NULL;
@@ -158,6 +159,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--limit") && i + 1 < argc) conv_limit = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--greedy")) greedy = 1;
         else if (!strcmp(argv[i], "--resume")) resume = 1;
+        else if (!strcmp(argv[i], "--eval-val-every") && i + 1 < argc)
+            val_every = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--chat")) chat = 1;
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) { usage(); return 0; }
         else if (!cmd) cmd = argv[i];
@@ -200,6 +203,7 @@ int main(int argc, char **argv) {
     }
     if (ref_path) snprintf(cfg.dpo.ref_checkpoint, sizeof(cfg.dpo.ref_checkpoint), "%s", ref_path);
     if (resume) cfg.run.resume = 1;
+    if (val_every > 0) cfg.run.val_every = val_every;
     if (steps > 0) {
         cfg.train.max_steps = steps;
         if (cfg.sched.min_steps_before_stop > steps)
