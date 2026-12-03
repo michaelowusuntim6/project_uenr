@@ -204,7 +204,21 @@
       (b) bootstrap idx!=1 guard still rejected paths[1] before the
       url2 curl — run 47042603602 failed exactly there on a cold runner;
       guard now allows any index with its own url/derive recipe.
-- [x] P7.1 Dispatch: run 47043276461 (mode=pretrain, steps 2000,
+- [x] P7.2 Result — CHAIN_HOLD. Run 47043276461 completed 2026-12-03
+      09:05 UTC (3.5 h). Two measured findings:
+      (a) The adaptive schedule capped the run at 1408 steps (= 1 epoch:
+      23,067,942 corpus tokens / 16384 = 1408.4; min_epochs=1 with
+      tokens_per_param 20 × 0.55M active ⇒ 0.48 epochs → clamped to 1),
+      overriding the requested 2000. If a longer run is wanted, raise
+      [schedule].min_epochs or lower tokens_per_param.
+      (b) Runner speed at C=128 measured 1,836 tok/s (29.1 GFLOP/s,
+      mfu 21.5%) — 4.4x the laptop A/B rate, confirming the FLOP-bound
+      model transfers to the runner.
+      Generalization: train ema 4.62 but held-out val 9.58 (ppl 14,477)
+      — worse than the 40-step anchor (6.91). Same pattern as run 1
+      (train improves, val diverges); dedup alone did not close the gap.
+      Bar < 6.0 not met → SFT/DPO chain NOT started (would inherit an
+      overfit base, the exact run-1 failure mode).
       lr=0.0005 explicit, uenr_config=ghana). Bootstrap/prepare passed;
       pretrain in progress. Babysitter: 30-min interval schedule
       (scheduled-task:07c75836), polls status, recovers timeouts via
