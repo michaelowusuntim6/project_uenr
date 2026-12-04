@@ -155,6 +155,10 @@
 
 - Live state and exact commands: `docs/STATUS.md`.
 - Measured tables: `docs/BENCHMARKS.md`, `corpus/PROGRESS.md`.
-- Next: publish `pretrain-checkpoint` / `model_best.bin` to HuggingFace
-  as the model repo; then add data/model scale (option 3) before another
-  alignment attempt. Non-pretrain optimizer resume remains open.
+- [x] P7.9 Published: https://huggingface.co/michaelowusuntim6/uenr-ghana-base
+      (model.bin = val-selected pretrain step 1708, canonical tokenizer
+      md5 6e278b99..., vocab/merges, model card with the measured chain
+      table). Verified locally at upload time: val 4.4531 / ppl 85.89,
+      40-token greedy generation coherent. All Rebuild-v2 phases done.
+- Next: add data/model scale (option 3) before another alignment attempt.
+  Non-pretrain optimizer resume remains open.
