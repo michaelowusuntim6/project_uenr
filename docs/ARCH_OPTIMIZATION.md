@@ -271,7 +271,11 @@ locked config is **batch 64, accum 1, LR 1.41e-3**.
 Arithmetic correction: batch 64 × seq 256 = **16,384 tokens/step**, not
 2,048. The ~26M-token target is therefore **1,600 steps**, not 5,000 (5,000
 would be 82M tokens and exceed the 200-minute pretrain timeout at the
-measured ~6.7k tok/s). The workflow default is 1600.
+measured ~6.7k tok/s). *Historical (2026-11-18):* the workflow default at
+that time was 1600. The current default is **2,000** pretrain steps (SFT 400
+/ DPO 120) and the `lr` input defaults to **5.0e-4** (Ghana winner run
+47095863324); `config/uenr.toml` still carries 1.41e-3 and the dispatched run
+overrides it. See `docs/BENCHMARKS.md` §Ghana.
 
 ## 10. Post-saturation measurement (Part C)
 
