@@ -119,7 +119,7 @@ batch 64, seq 256, lr 5e-4 (DPO 2e-4), threads 4:
 | Run | Mode | Result | Wall time | Notes |
 |---|---|---|---|---|
 | [47043276461](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47043276461) | `pretrain` | success | 3h24m | steps 1-1408; first segment, val-selected hook added later |
-| [47095863324](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47095863324) | `pretrain` | success | 57m | resumed at step 1409 with optimizer state; 1708/1708 planned; in-run best val **4.4187 / ppl 83.0** at step 1708; published `model_best.bin` |
+| [47095863324](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47095863324) | `pretrain` | success | 57m | resumed at step 1409 with optimizer state; 1708/1708 planned; in-run best val **4.4187 / ppl 83.0** at step 1708; published as release `pretrain.bin` / HF `model.bin` |
 | [47248335256](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47248335256) | `sft` | success | 31m | requested 400, planned 300 (corpus 716,193 SFT tokens); final ema **0.0945**; local canonical val 6.2969 / 542.88 |
 | [47252850759](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47252850759) | `dpo` | success | 3m | 120 steps, lr 2e-4; final loss 0.4202, pair acc 1.00; local canonical val 6.4784 / 650.93; training 15s |
 | [47253449852](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47253449852) | `eval` | success | ~2m | DPO **6.5980 / ppl 733.62** on 4x256; AVX1 and AVX2 identical |
@@ -142,8 +142,10 @@ and the AVX2 objects FMA-bearing.
 2. **SFT/DPO generalization:** both improve their own objective but raise
    held-out LM loss from 4.45 to 6.30/6.48 at this data scale. The base model
    to publish is the pretrain `model_best.bin`, not the DPO checkpoint.
-3. **HF model repo:** the dataset is published; the model repo still needs to
-   be created from the pretrain checkpoint.
+3. **HF model repo:** the dataset and the val-selected pretrain model are
+   published ([uenr-ghana-base](https://huggingface.co/michaelowusuntim6/uenr-ghana-base);
+   release `pretrain-checkpoint` / `pretrain.bin` = HF `model.bin`).
+   `scripts/infer_published.sh` fetches and runs it locally.
 
 ## What this workflow does NOT do
 
