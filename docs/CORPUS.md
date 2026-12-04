@@ -131,6 +131,17 @@ The interactive menu exposes all of this under item 22 ("Ghana corpus").
   the tokenizer locally on the v2 text reproduces the runner artifact
   byte-for-byte, so local and cloud evals use the same tokenization.
 
+## Chain outcome (2026-12-04)
+
+The v2 corpus trained end-to-end on the cloud runner: pretrain 1,708 steps
+(runs 47043276461 + 47095863324), SFT 300 steps (47248335256), DPO 120 steps
+(47252850759), eval (47253449852). Held-out val with the canonical tokenizer:
+**pretrain 4.4531 / ppl 85.89, SFT 6.2969 / 542.88, DPO 6.4784 / 650.93**
+(local 16x256); the runner DPO eval at 4x256 is 6.5980 / 733.62. The corpus
+trains a good base LM; the small alignment sets overfit, so the pretrain
+`model_best.bin` is the publishable checkpoint. Full tables:
+`docs/STATUS.md` and `docs/BENCHMARKS.md`.
+
 ## Provenance and licensing
 
 Every kept file is listed in `corpus/manifest.json` with its source URL and
