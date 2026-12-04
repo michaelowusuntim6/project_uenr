@@ -4,6 +4,29 @@ All notable changes to UENR are documented here.
 The format follows a human-readable Keep-a-Changelog style; versions use
 Semantic Versioning once the public API stabilizes.
 
+## [2026-12-04] README consolidation and published-model measurements
+
+### Changed
+- README now leads with the published Ghana checkpoint, names the HF model and
+  release artifact, and includes the measured validation, generation and speed
+  results. Removed the duplicated architecture inventory, historical
+  productionization section, long-context architecture prose and retired
+  LoRA/QLoRA/PPO/GRPO descriptions; `docs/ARCHITECTURE.md`,
+  `docs/FORMULAS.md` and `docs/DETAILED.md` remain the authoritative technical
+  references.
+- Moved **License / provenance** to the bottom of the README, after the Ghana
+  corpus section, and removed the duplicate `DETAILED.md` entry from the
+  documentation index.
+
+### Measured
+- Published HF `model.bin` (md5 `700797100488abbd5cfb393d0126327c`,
+  step 1708) at 16x256: **val 4.453126 / ppl 85.89**, eval **1,654 tok/s**,
+  tokenizer round-trip ok (5.14 bytes/token).
+- Single-sequence greedy 40-token prompts: **537.7-692.8 tok/s**; 128-token
+  request stopped at 103 with EOS at **589.6 tok/s**; 4-prompt batch (160
+  tokens) **433.0 tok/s**. Batch greedy is not numerically identical to
+  single-sequence greedy after about 25 tokens; the cause was not isolated.
+
 ## [2026-12-04] Published-model inference runner
 
 ### Added
