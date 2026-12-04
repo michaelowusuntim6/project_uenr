@@ -55,6 +55,34 @@ window (8×512 here). Historical item-by-item A/B measurements and their
 commits are recorded in `docs/CHECK_LIST.md` and `docs/CHECK_LIST02.md`; do
 not mix numbers across different code states, checkpoints or eval windows.
 
+## Ghana profile chain (2026-12-04)
+
+Config `config/uenr.ghana.toml`: **4,021,056 total / 547,648 active**, 4
+layers, C=128, 8 experts top-1 plus a 128-wide shared expert, vocab 16,384.
+Corpus: **23,067,942 train + 753,705 val tokens**; canonical tokenizer md5
+`6e278b99994810e0b413e492004147e7`. All rows below are from the cloud
+runner (4 logical CPUs), not the laptop.
+
+| Metric | Result |
+|---|---|
+| Pretrain wall time | 1708 planned: 1408 steps in 3h24m (run 47043276461) + 300 resumed steps in 57m (run 47095863324) = **4h21m** |
+| Pretrain throughput, late resume | ~1.5k tok/s, 24 GFLOP/s, mfu 17.8% |
+| Pretrain train loss, step 1708 | 4.6486, **ema 4.5842** |
+| Pretrain held-out val | **4.4187 / ppl 83.0** in-run hook at step 1708; **4.4531 / ppl 85.89** local canonical eval (16x256 = 16,384 tokens) |
+| Pretrain standalone eval (4x256) | 4.5326 / ppl 93.0 |
+| SFT | 400 requested, 300 planned (716,193 SFT tokens), 31m (run 47248335256); final loss 0.0655, **ema 0.0945** |
+| SFT held-out val (local canonical, 16x256) | 6.2969 / ppl 542.88 |
+| DPO | 120 steps, lr 2e-4, 15s training (run 47252850759); final loss 0.4202, delta 6.495, pair acc 1.00 |
+| DPO held-out val (local canonical, 16x256) | 6.4784 / ppl 650.93 |
+| DPO held-out val (runner, 4x256) | 6.5980 / ppl 733.62 (run 47253449852; AVX1 and AVX2 identical) |
+
+Interpretation: pretrain is the only phase that improves held-out loss.
+SFT/DPO minimize their own losses (0.09/0.42, pair accuracy 1.00) but raise
+val from 4.45 to 6.30/6.48, so the val-selected pretrain checkpoint
+`model_best.bin` is the release candidate. The earlier 9.31/9.38/9.58 local
+readings of cloud checkpoints were stale-tokenizer artifacts, not
+generalization measurements; see `docs/STATUS.md`.
+
 ## Experiments in this pass
 
 ### GEMM N-block 96 → 128
