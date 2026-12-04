@@ -65,13 +65,28 @@ Consequences, all measured:
    standalone DPO eval with 4x256 is 6.5980 / 733.62; compare only equal
    windows.
 
-Publish target: `pretrain-checkpoint` / `model_best.bin` (step 1708), NOT the
-SFT or DPO checkpoint. **Published**:
+Publish target: release `pretrain-checkpoint` / `pretrain.bin` (also HF
+`model.bin`; step 1708), NOT the SFT or DPO checkpoint. **Published**:
 [HF dataset](https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus)
 + [HF model](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
 (model.bin = the val-selected checkpoint, tokenizer.bin = canonical,
-vocab/merges, model card with the measured table). Local verification at
-time of upload: val 4.4531 / ppl 85.89; 40-token greedy generation coherent.
+vocab/merges, model card with the measured table).
+
+Run it through the helper (fetches/caches under `artifacts/published/` and
+never overwrites the repo's own `artifacts/`; first run downloads ~16.5 MB):
+
+```bash
+scripts/infer_published.sh --prompt "Photosynthesis is the process by which" --tokens 40 --greedy
+scripts/infer_published.sh --chat
+scripts/infer_published.sh --eval --batches 16 --seq 256   # needs data/val.bin
+```
+
+`--offline` reuses the cache, `--force` re-fetches, and
+`make infer-published` / `make eval-published` wrap the same commands.  The
+helper verifies the canonical tokenizer md5 and uses the published model, so
+a locally overwritten `checkpoints/model_best.bin` cannot silently change the
+result.  Local verification at upload time: val 4.4531 / ppl 85.89; 40-token
+greedy generation coherent.
 
 ## Verified commands
 
