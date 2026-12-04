@@ -31,17 +31,19 @@ short 20–100-step runs, and `mode=bench`/`mode=smoke` dispatches only.
 - [x] **A6. Retire the learned reward model from the default pipeline.**
   `train-rm` on synthetic pairs is weak and R1 recommends rule/verifier
   rewards for reasoning. Remove job/mode/menu; keep heuristic reward.
-- [x] **A7. Define the surviving sequence:**
+- [x] **A7. Define the surviving sequence** *(historical; the GRPO phase was
+  later removed, so the current chain is `pretrain → SFT → DPO → eval`)*:
   `pretrain → SFT → DPO → GRPO → eval`. DPO and GRPO consume the previous
   checkpoint; GRPO's reference remains the frozen pretrain checkpoint.
 - [x] **A8. Make GRPO load the DPO checkpoint.** `scripts/run_phase.sh`:
   download `dpo-checkpoint` when available and pass `--load checkpoints/dpo.bin`;
   fall back to SFT only when DPO is absent.
-- [x] **A9. Make eval load the most advanced checkpoint.** Prefer GRPO, then
-  DPO, then SFT, then pretrain; update the workflow eval job and log which
-  checkpoint was evaluated.
-- [x] **A10. Add a linear `pipeline` workflow mode.** One mode runs
-  pretrain→SFT→DPO→GRPO→eval; remove `full-core`/`full-rl` as separate modes.
+- [x] **A9. Make eval load the most advanced checkpoint** *(historical: GRPO
+  was later removed)*. Prefer GRPO, then DPO, then SFT, then pretrain; update
+  the workflow eval job and log which checkpoint was evaluated.
+- [x] **A10. Add a linear `pipeline` workflow mode** *(historical; GRPO was
+  later removed)*. One mode ran pretrain→SFT→DPO→GRPO→eval; remove
+  `full-core`/`full-rl` as separate modes.
 - [x] **A11. Flatten workflow `needs`:** `build`/`diagnostic`/`restore` are
   roots; `prepare-all←restore`; `pretrain←build,prepare-all`;
   `sft←pretrain`; `dpo←sft`; `grpo←dpo`; `eval←grpo`; `bench←build,prepare-all`.
