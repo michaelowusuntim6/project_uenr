@@ -385,6 +385,9 @@ jobs:
           [ -n "$MODEL" ] || { echo "error: no checkpoint release available for eval" >&2; exit 1; }
           echo "evaluating $MODEL"
           ./uenr eval --load "$MODEL" --config ${UENR_CONFIG:-config/uenr.toml} --batches 4 --seq 256
+          # Cross-SIMD consistency probe: the AVX1 kernel path must score the
+          # same weights the AVX2 path does (cloud/laptop eval mismatch bug).
+          ./uenr eval --simd avx1 --load "$MODEL" --config ${UENR_CONFIG:-config/uenr.toml} --batches 4 --seq 256
 
   # Dedicated AVX1-vs-AVX2 benchmark.  Runs on a fresh runner; no long
   # training and no checkpoint release is created.
