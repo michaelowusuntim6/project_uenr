@@ -481,9 +481,13 @@ allocation.
 
 - Adaptive cosine LR with warmup (`training.lr`, `min_lr`, `warmup_steps`).
 - Custom epoch formula: `epoch = tokens_per_param · active_params / corpus_tokens`
-  (`[schedule]`), clamped by `min_epochs`/`max_epochs`. The ~26M-token target
-  is 1,600 optimizer steps at the cloud batch 64 (16,384 tokens/step), or
-  ~6,400 steps at the laptop batch 16 (4,096 tokens/step).
+  (`[schedule]`), clamped by `min_epochs`/`max_epochs`. The default profile
+  targets ~25.5M tokens = 1,557 optimizer steps at cloud batch 64 (16,384
+  tokens/step), or ~6,225 at laptop batch 16 (4,096 tokens/step); the default
+  200 MiB corpus is larger than that target, so the workflow's `steps_pretrain`
+  cap of **2,000** (32.8M tokens) runs. The Ghana profile (active 547,648)
+  targets ~11.0M against a 23.07M-token corpus, so the scheduler clamps to one
+  epoch: first dispatch 1,408 steps, resume dispatch 1,708 total (300 new).
 - Plateau early stop on an EMA of loss (`ema_beta`, `plateau_window`,
   `plateau_delta`, `min_steps_before_stop`).
 - Optional sequence-length curriculum: `seq_ramp_steps` ramps from
@@ -981,11 +985,14 @@ prints the topology on every run. Dispatch is manual via workflow_dispatch
 
 Config differences for the cloud runner, all annotated in
 `config/uenr.toml`: `run.threads = 4` (laptop default 2), `training.batch_size
-= 64`, `training.grad_accum = 1` (16,384 tokens/step), `training.lr =
-1.41e-3`, and
+= 64`, `training.grad_accum = 1` (16,384 tokens/step), and
 `prepare.max_bytes = 2_000_000_000` to cover the full 1.92 GB TinyStories
-file. The tuned smoke run measured **7,363 tok/s** at batch 64 / AVX-512,
-about **6.1x** the ~1.2k tok/s laptop baseline. The pool respects the configured pins 0 and 1, then auto-pins the
+file. `config/uenr.toml` carries `training.lr = 1.41e-3` from the earlier
+default-profile tuning, but the workflow `lr` input defaults to **5.0e-4**
+(the Ghana winner) and overrides the config on dispatch; the Ghana config
+carries 5.0e-4 directly. The default-profile smoke run measured **7,363
+tok/s** at batch 64 / AVX-512, about **6.1x** the ~1.2k tok/s laptop
+baseline. The pool respects the configured pins 0 and 1, then auto-pins the
 remaining workers to CPUs 2 and 3, covering both physical cores. A 2-thread
 cloud run must pin 0 and 2, because 0/1 are SMT siblings. See
 `docs/ARCH_OPTIMIZATION.md` for measured SIMD and threading results. See

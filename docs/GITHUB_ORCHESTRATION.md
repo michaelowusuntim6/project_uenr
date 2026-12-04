@@ -114,8 +114,10 @@ Recommended first real run:
 scripts/dispatch.sh pipeline --watch
 ```
 
-At the tuned defaults this is 1,600 pretrain + 1,000 SFT + 600 DPO
-steps (batch 64), roughly 2.5–3 hours including data preparation.
+At the tuned defaults this is 2,000 pretrain (the scheduler planned 1,708 =
+1 epoch) + 400 SFT (planned 300) + 120 DPO steps (batch 64). Measured on the
+runner: pretrain 4h21m across two segments, SFT 31m, DPO 15s of training,
+roughly **5 hours** including data preparation.
 
 ## 6. Release cleanup
 

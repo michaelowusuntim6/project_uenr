@@ -222,14 +222,19 @@ total_steps   = epochs · corpus_tokens / (batch_size · seq_len)
 total_steps   = clamp(total_steps, min_steps_before_stop, max_steps)
 ```
 
-For UENR-TinyMoE (`active ≈ 1.30M`, `tokens_per_param = 20`) the target is
-~26M tokens. `total_steps` counts optimizer steps, so tokens per step is
+For UENR-TinyMoE (active ~1.28M, `tokens_per_param = 20`) the target is
+~25.5M tokens. `total_steps` counts optimizer steps, so tokens per step is
 `batch_size · seq_len`. With the tuned cloud batch 64 and seq 256 that is
-16,384 tokens/step: **1,600 steps** reach 26.2M tokens. With the laptop
-profile (batch 16, seq 256, 4,096 tokens/step) the same target is ~6,400
-steps. Earlier documentation used 2,048 tokens/step (the old micro-batch),
-which understated both the step count and the wall time by 4x. The full
-cloud corpus yields one epoch and `max_steps = 20000`; the workflow's
+16,384 tokens/step: **1,557 steps** reach 25.5M tokens. The default 200 MiB
+corpus yields ~55.2M tokens (one epoch is ~3,357 steps), so the workflow's
+explicit `steps_pretrain` cap of **2,000** (32.8M tokens) is what actually
+runs. The Ghana profile (active 547,648, target ~11.0M) is below its
+23,067,942-token corpus, so the scheduler clamps to one epoch: the first
+dispatch planned **1,408** steps (23,067,942 / 16,384); the resume dispatch
+planned **1,708** total (300 new). Earlier documentation quoted 1,600 steps
+for a rounded 26.2M-token target; the current default is the 2,000-step cap.
+The laptop profile (batch 16, seq 256, 4,096 tokens/step) needs ~6,225 steps
+for the same 25.5M target. `max_steps` is 20,000; the workflow's
 `steps_pretrain` input is the actual cap.
 
 **LR curve.**
