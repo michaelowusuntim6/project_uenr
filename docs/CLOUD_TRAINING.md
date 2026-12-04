@@ -140,8 +140,9 @@ and the AVX2 objects FMA-bearing.
    checkpoint as weights, but their optimizer step counters are not resumed.
    Pretrain `--resume` restores optimizer state.
 2. **SFT/DPO generalization:** both improve their own objective but raise
-   held-out LM loss from 4.45 to 6.30/6.48 at this data scale. The base model
-   to publish is the pretrain `model_best.bin`, not the DPO checkpoint.
+   held-out LM loss from 4.45 to 6.30/6.48 at this data scale. The published
+   base model is the pretrain checkpoint (run `model_best.bin`, published as
+   release `pretrain.bin` / HF `model.bin`), not the DPO checkpoint.
 3. **HF model repo:** the dataset and the val-selected pretrain model are
    published ([uenr-ghana-base](https://huggingface.co/michaelowusuntim6/uenr-ghana-base);
    release `pretrain-checkpoint` / `pretrain.bin` = HF `model.bin`).
