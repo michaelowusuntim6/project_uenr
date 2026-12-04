@@ -4,6 +4,32 @@ All notable changes to UENR are documented here.
 The format follows a human-readable Keep-a-Changelog style; versions use
 Semantic Versioning once the public API stabilizes.
 
+## [2026-12-04] Published-model inference runner
+
+### Added
+- `scripts/infer_published.sh`: fetch and run the published Ghana checkpoint
+  from HuggingFace. It caches `model.bin` + canonical tokenizer/text files in
+  `artifacts/published/`, verifies tokenizer md5
+  `6e278b99994810e0b413e492004147e7`, the `UMDL` header and exact model size,
+  generates `artifacts/published/uenr.published.toml` (so the repo's own
+  `artifacts/` is never overwritten), and drives `infer --prompt/--chat/--batch`
+  or `eval`. `--offline` reuses the cache, `--force` re-fetches.
+- `make infer-published` (interactive chat) and `make eval-published`
+  wrappers.
+
+### Changed
+- README, `docs/INFERENCE.md`, `docs/STATUS.md`, `docs/DETAILED.md`,
+  `docs/ROADMAP.md`, `docs/TODO.md`, `docs/CLOUD_TRAINING.md`,
+  `docs/BENCHMARKS.md` and `docs/CORPUS.md` now point at the published
+  release `pretrain-checkpoint/pretrain.bin` / HF `model.bin` rather than a
+  local `checkpoints/model_best.bin` that later local training can overwrite;
+  removed the stale "model repo still needs to be created" claims.
+
+### Measured
+- HF `model.bin` is byte-identical to release `pretrain.bin` (md5
+  `700797100488abbd5cfb393d0126327c`, 16,242,384 bytes) and re-evaluates at
+  **4.4531 / ppl 85.89** on the canonical tokenizer at 16x256.
+
 ## [2026-12-04] Ghana Education Corpus chain
 
 ### Added
