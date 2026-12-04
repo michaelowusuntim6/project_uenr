@@ -76,7 +76,8 @@ Semantic Versioning once the public API stabilizes.
 ### Outcome
 Pretrain passes the < 6.0 gate; SFT/DPO overfit the small alignment sets
 and do not. The publish target is the val-selected pretrain
-`model_best.bin` (step 1708), not the DPO checkpoint.
+`model_best.bin` (step 1708), not the DPO checkpoint; it was subsequently
+published as release `pretrain-checkpoint/pretrain.bin` / HF `model.bin`.
 
 ## [Unreleased] - Ghana Education Corpus
 
