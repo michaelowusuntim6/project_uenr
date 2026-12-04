@@ -229,9 +229,11 @@ For UENR-TinyMoE (active ~1.28M, `tokens_per_param = 20`) the target is
 corpus yields ~55.2M tokens (one epoch is ~3,357 steps), so the workflow's
 explicit `steps_pretrain` cap of **2,000** (32.8M tokens) is what actually
 runs. The Ghana profile (active 547,648, target ~11.0M) is below its
-23,067,942-token corpus, so the scheduler clamps to one epoch: the first
+23,067,942-token corpus, so the formula calls for a single pass: the first
 dispatch planned **1,408** steps (23,067,942 / 16,384); the resume dispatch
-planned **1,708** total (300 new). Earlier documentation quoted 1,600 steps
+planned **1,708** total (300 new). The 1,708 plan is above the strict
+one-pass step count; it is the value the trainer actually logged, not a
+derived epoch boundary. Earlier documentation quoted 1,600 steps
 for a rounded 26.2M-token target; the current default is the 2,000-step cap.
 The laptop profile (batch 16, seq 256, 4,096 tokens/step) needs ~6,225 steps
 for the same 25.5M target. `max_steps` is 20,000; the workflow's
