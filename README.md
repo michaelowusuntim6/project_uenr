@@ -6,40 +6,28 @@ AVX1, **no FMA, no AVX2**, ~2.2 GHz sustained). No PyTorch, no BLAS, no Python
 at runtime, no third-party libraries. Every formula, kernel, optimizer,
 tokenizer, trainer, and sampler is handwritten in this tree.
 
-```
-Default TinyStories profile (config/uenr.toml):
-8,451,456 total parameters  ·  1,275,264 active parameters per token
-24 experts, top-1 routing, shared expert, MQA (1 KV head), cross-layer KV
-sharing, hybrid sliding/global attention, p-RoPE, V-norm, QKV-norm, four-norm
-residuals, logit softcaps, SwiGLU, tied embeddings, byte-level BPE with atomic
-tool-call tokens
+The published model is the Ghana Education Corpus checkpoint:
 
-Ghana Education Corpus profile (config/uenr.ghana.toml):
-4,021,056 total parameters  ·  547,648 active parameters per token
-8 experts, top-1 routing, shared expert, MQA, 4 layers, C=128, 16,384-vocab
-byte-level BPE, SwiGLU, tied embeddings
-```
+- **Model:** [michaelowusuntim6/uenr-ghana-base](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
+  (`model.bin`; release `pretrain-checkpoint/pretrain.bin`, step 1708)
+- **Tokenizer:** canonical 16,384-vocab byte-level BPE, md5
+  `6e278b99994810e0b413e492004147e7`
+- **Shape:** **4,021,056 total / 547,648 active** parameters per token;
+  4 layers, C=128, 4 query heads, 1 KV head (MQA), 8 experts top-1 plus a
+  128-wide shared expert
+- **Measured:** canonical 16x256 held-out val **4.4531 / ppl 85.89**;
+  single-sequence greedy generation **537.7–692.8 tok/s**; canonical eval
+  **1,654 tok/s** on the target laptop
 
-Measured on the target laptop with the default TinyStories profile:
-**33.9 GFLOP/s per core** and 67.8 two-core AVX roof, 13.4 GB/s DRAM at two
-threads. The tuned GEMM reaches **~15–24 GFLOP/s**; pretraining runs at
-**~1.15–1.18k tokens/s** with the default Adafactor
-(an earlier optimizer A/B measured 0.92× AdamW's throughput in exchange for
-lower memory and better ppl), and 128-token KV-cache decode at **~1.0k
-tokens/s**. The combined serving stack (continuous batching + prefix cache +
-eviction) reached **3.32×** a lockstep baseline with a shared long system
-prompt in an earlier serving measurement. In the v0.1.0 release-validation
-run, a fresh 100-step Adafactor pretrain reached **val loss 4.157 / ppl 63.89**
-(8 batches × 512-token eval windows, 16,384 tokens) and one-step peak training
-RSS was **215,748 KiB**. Throughput, perplexity and RSS numbers are
-context-dependent; see `docs/BENCHMARKS.md` and `docs/RELEASE.md`.
+The repository also keeps the earlier TinyStories profile
+(`config/uenr.toml`, 8,451,456 total / 1,275,264 active) as the default local
+demo. Its architecture is documented in `docs/ARCHITECTURE.md`; it is **not**
+the published model.
 
 ## Current status (2026-12-04)
 
-The Ghana Education Corpus profile is now trained **end-to-end on the cloud
-runner** (GitHub Actions, 4 logical CPUs). Exact profile: **4,021,056 total /
-547,648 active parameters**, 4 layers, C=128, 8 experts top-1 with a 128-wide
-shared expert, MQA, vocab 16,384. Corpus: **23,067,942 train + 753,705
+The Ghana Education Corpus profile is trained **end-to-end on the cloud
+runner** (GitHub Actions, 4 logical CPUs). Corpus: **23,067,942 train + 753,705
 held-out val tokens** (near-duplicate-free v2), **5,606 SFT samples** and
 **585 DPO pairs**.
 
@@ -60,18 +48,6 @@ use the canonical 16,384-vocab tokenizer (128,920 bytes, md5
 with the stale v1 tokenizer were cross-tokenizer artifacts and are not
 generalization evidence. Details: [docs/STATUS.md](docs/STATUS.md),
 [docs/CLOUD_TRAINING.md](docs/CLOUD_TRAINING.md), [corpus/PROGRESS.md](corpus/PROGRESS.md).
-
-
-Long context is where the architecture pays off: the shipped 4-layer model has
-only two active KV slots (one sliding-window ring, one global), so KV storage is
-**256 B/token** FP32 (256 MB at 1M tokens; 128 MB FP16, **64 MB INT8 (61 MiB)**, 40 MB
-packed 4-bit) versus 2,048 B/token in the original GQA design — **8× less** in
-FP32 and **32×/51× less** with INT8/Q4 KV. KV eviction is **off by default**,
-so the full context is kept. Optional StreamingLLM-style eviction (sinks=4 +
-newest 256) caps the same cache at **388 rows (~24 KiB INT8)** at a 1.4–2×
-long-context decode gain; set `inference.kv_evict = true`. At `max_seq=65536`,
-end-to-end inference RSS is **150.8 MB** (vs 985.8 MB with the naive full-slot
-cache and full-size inference scratch).
 
 ## Run the published model
 
@@ -104,31 +80,76 @@ Expected canonical eval at 16x256: **4.4531 / ppl 85.89**.  Prompt/chat and
 batch inference need only the four model-repo files; `--eval` additionally
 needs `data/val.bin` from a prior `uenr prepare`.
 
-## What changed in the productionization pass
+## Measured published model
 
-- **Block checkpointing** (`training.block_checkpoint`): one layer's saved
-  activations, each layer forward re-run in backward. At seq 512 peak training
-  RSS 382→248 MB (1.54× less) for 0.81× speed.
-- **FP16 activation storage** (`training.fp16_activations`): attention
-  probabilities stored as IEEE half. With block checkpointing: 236 MB
-  (1.62× less than default), 0.96× of block speed, identical loss.
-- **QLoRA low-RAM (legacy)**: frozen base gets no gradient buffer and no
-  optimizer state; LoRA/QLoRA RSS 225→194 MB at unchanged speed. Retained as
-  research code; not part of the supported pipeline.
-- **Crash-safe resume**: v2 checkpoints carry Adafactor/AdamW/INT8-Adam/Muon
-  state; periodic `step_*.bin` files (newest 3 kept), SIGINT/SIGTERM save the
-  current step, and `--resume` discovers periodic checkpoints even when the
-  final model file is absent, ranking files by their header step. Optimizer
-  initialization after a load is idempotent, and an optimizer-config mismatch
-  fails instead of silently resuming with cold moments.
-- **Strict configuration**: the handwritten TOML subset rejects unknown
-  sections/keys, malformed or overflowing values, bad strings/arrays and
-  out-of-range settings with the file, line, section and key. No-op options
-  were removed rather than silently ignored.
-- **Scale profile**: `config/scale.toml` (64.8M total / 9.18M active) turns on
-  block checkpointing and draft-model speculation (`config/draft.toml`).
-- **`docs/DETAILED.md`**: one long, ordered, deduplicated document for a new
-  collaborator.
+These are the actual offline results from the published HF `model.bin`
+(16,242,384 bytes, md5 `700797100488abbd5cfb393d0126327c`, step 1708) on the
+target laptop. Nothing was retrained.
+
+### Validation
+
+```bash
+scripts/infer_published.sh --offline --eval --batches 16 --seq 256
+```
+
+| Metric | Value |
+|---|---:|
+| Held-out val loss | **4.453126** |
+| Perplexity | **85.89** |
+| Eval window | 16,384 tokens (16 x 256) |
+| Eval speed | **1,654 tok/s** |
+| Checkpoint step | 1,708 |
+| Tokenizer round-trip | ok: 1,048,576 bytes -> 204,108 tokens, 5.14 bytes/token |
+
+### Generation
+
+Greedy, 40 requested tokens, single sequence.  Generated text is verbatim
+(wrapped for display); the `->` marks the prompt/output boundary and is not
+model output:
+
+```text
+Photosynthesis is the process by which
+-> er is a specific type of business. The following are the most important in
+  the government. This is to be used for the following activities of the
+  following questions: 1. What are the main types of
+
+The water cycle begins when
+-> er is the same as a other parts of the body. The main types of energy is the
+  most important in the environment. It is a specific example of the same time,
+  and the body is not
+
+In Ghana, cocoa is grown mainly in
+-> , the following are the most important in the environment. The government is
+  to be used for the same time, and the main types of production. It is the most
+  common in the country's health
+
+Matter is anything that has
+-> er. The following are the most important in the following: 1. 2. 3. 4. 5. 6. 7. 6
+  [EOS at 28 tokens]
+```
+
+| Test | Generated | Speed |
+|---|---:|---:|
+| Photosynthesis, greedy | 40 | 667.7 tok/s |
+| Water cycle, greedy | 40 | 692.8 tok/s |
+| Cocoa, greedy | 40 | 680.3 tok/s |
+| Cocoa repeat, greedy | 40 | 551.3 tok/s |
+| Rocks, greedy | 40 | 604.5 tok/s |
+| Sentence, greedy | 40 | 537.7 tok/s |
+| Matter, greedy | 28 (EOS) | 564.2 tok/s |
+| Photosynthesis, greedy | 128 requested, 103 (EOS) | 589.6 tok/s |
+| Batch, 4 prompts x 40 | 160 | 433.0 tok/s |
+| Batch, 1 prompt x 40 | 40 | 648.4 tok/s |
+| Canonical eval | 16,384 | **1,654 tok/s** |
+
+Batch mode is throughput-oriented, not a deterministic reference: the same
+cocoa prompt matched the single-sequence greedy output for about 25 tokens and
+then diverged.  The cause was not isolated.  The arithmetic prompt in a
+4-prompt batch produced a URL fragment (`tps://www.youtube.com/...`).
+
+The model produces plausible textbook-shaped fragments, not reliable answers.
+That is expected for a 4M-parameter base LM; SFT/DPO overfit their small
+alignment sets and are not published.
 
 ## Quickstart
 
@@ -227,52 +248,27 @@ The menu groups authentication, token setup, a plain-text live monitor
 (Ctrl+C stops; 10 s polls), pipeline/smoke/bench dispatch, and release cleanup. See
 [docs/GITHUB_ORCHESTRATION.md](docs/GITHUB_ORCHESTRATION.md).
 
-## What is implemented
+## Engine overview
 
-- **CPU-tuned math**: FMA-free exp/log/sin/cos/sigmoid/SiLU/tanh/GELU,
-  rcp/rsqrt + Newton, AVX1-safe exponent construction, F16C helpers. The
-  default objects target Ivy Bridge (`-march=ivybridge`); runtime-dispatched
-  AVX2+FMA copies of GEMM/GEMV, RMSNorm, attention, SwiGLU, softmax-CE,
-  AdamW, RoPE and quantized KV unpack are used when `[run] simd = "auto"`
-  detects both features. `make check-isa` checks the AVX1 objects and
-  confirms the AVX2 objects use FMA.
-- **GEMM**: 4×8 AVX microkernel with four accumulator chains, packed B panels,
-  NN/NT/TN/TT, GEMV decode path, two-thread pool pinned to physical cores.
-- **Transformer**: RMSNorm, per-head QK-norm, V-norm, split-half p-RoPE,
-  causal MQA with cross-layer KV sharing, hybrid sliding/global windows,
-  four-norm residual blocks with zero-init post norms, attention/final logit
-  softcaps, SwiGLU, tied head, full forward **and** backward.
-- **KV/memory**: compact donor-slot cache, ring buffers for local layers,
-  FP32/FP16/INT8/Q4/ternary KV (INT8 is the default: 64 B/token at 1M,
-  ~1.04× decode vs FP32), eviction + sinks, INT8 weights, blockwise INT8
-  Adam moments, attention-prob recompute, full block gradient checkpointing,
-  FP16 attention-probability storage, and a no-base-state QLoRA path.
-- **Sparse MoE**: top-1 router, shared expert, load-balance auxiliary loss,
-  grouped expert dispatch, expert/router gradients.
-- **Tokenizer**: handwritten byte-level BPE trainer + heap encoder + decoder,
-  sanitizer, chat template, atomic tool-call markup.
-- **Training**: the supported linear pipeline is pretrain -> SFT -> DPO ->
-  eval. SFT uses autoregressive next-token labels (assistant content
-  and its `<end>` only); DPO loads the previous checkpoint and a
-  frozen reference. LoRA/QLoRA and PPO remain as
-  legacy research code but are not exposed by the CLI or menu.
-  Custom epoch formula, adaptive cosine LR, plateau early stop, grad
-  accumulation, clipping, AdamW/Adafactor/Muon/INT8-Adam, atomic checkpoints
-  with optimizer state, SIGINT-safe save, and header-ranked resume.
-- **Inference**: greedy/temperature/top-k/top-p, min-p, repetition and
-  no-repeat-ngram penalties, constrained tool-call JSON, speculative decoding
-  (prompt lookup + batched span verification), batched prompt-file inference,
-  interactive chat.
-- **Engineering**: strict single-source TOML config, Result-style errors,
-  arena allocation, xorshift RNG, atomic IO, header dependency tracking,
-  sanitizer-clean tests, end-to-end smoke script, and full docs.
+UENR is a dependency-free C implementation of the sparse MoE decoder
+documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): RMSNorm/QK-norm,
+p-RoPE, MQA with cross-layer KV sharing, hybrid sliding/global windows, SwiGLU
+experts with top-1 routing plus a shared expert, four-norm residuals, softcaps,
+and byte-level BPE. The supported pipeline is **pretrain -> SFT -> DPO -> eval**;
+SFT uses assistant-only next-token labels and DPO loads a frozen reference. KV
+supports FP32/FP16/INT8/Q4 with optional eviction, and inference supports
+greedy/temperature/top-k/top-p/min-p, repetition/no-repeat-ngram penalties,
+constrained tool-call JSON, speculative decoding, batched prompt files, and
+interactive chat. Full layouts, formulas and derivations live in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/FORMULAS.md](docs/FORMULAS.md) and [docs/DETAILED.md](docs/DETAILED.md).
 
 ## Configuration
 
 Everything lives in **`config/uenr.toml`** — model shape, MoE, tokenizer ids,
 training (including `swiglu_clamp`), schedule, alignment, inference (INT8 KV
 by default, eviction off), the per-phase dataset recipes and fetch sources,
-paths, and legacy adapter/reward sections. Dataset changes are TOML-only; the
+and paths. Dataset changes are TOML-only; the
 workflow reads them through `uenr datasets` and
 [`docs/DATASETS.md`](docs/DATASETS.md). There are no
 hardcoded hyperparameters in the C sources. `docs/CONFIG.md` documents every
@@ -288,7 +284,7 @@ src/core/            arena, math, config, rng, io, thread
 src/ops/             gemm, norm, rope, attention, swiglu, softmax_ce, optim
 src/model/           parameter layout, forward/backward, checkpoints
 src/data/            tokenizer, dataset
-src/train/           schedule, pretrain/SFT, DPO (LoRA/PPO legacy)
+src/train/           schedule, pretrain/SFT, DPO
 src/infer/           generation and chat
 src/main.c           CLI
 src/menu.c           numbered interactive launcher
@@ -324,45 +320,18 @@ and git-ignored.
 
 ## Honest limitations
 
-- Generation uses the compact MQA + cross-layer-shared KV cache by default;
-  `kv_cache=false` keeps the full-recompute reference path. Long context is
-  handled by sliding windows + eviction (constant-size cache), not by storing
-  the full 1M-row cache unless eviction is disabled.
-- Weights/master copies are fp32. Attention probabilities can be stored as
-  FP16 (`training.fp16_activations`), QAT/INT8/INT4 inference modes exist,
-  and INT8 is the default KV format (64 B/token, ~1.04× decode); a packed
-  INT4 training base remains future work. The legacy QLoRA path is retained
-  but unused.
-- **Legacy reward/PPO:** the retired learned reward model was designed as an
-  estimator with a genuine gradient; the reward is a configurable
-  length/format/repetition heuristic, not a human preference model. (The PPO
-  implementation remains as legacy code.)
-- The tokenizer sanitizer does UTF-8 validation, line normalization and a small
-  NFC-lite Latin composition table, not full NFC/NFKC; generated byte output
-  may be invalid UTF-8.
-- The laptop default trains on a 200 MiB TinyStories slice, not the full
-  1.8 GB, by design (`prepare.max_bytes = 209715200`); the tokenizer trains on
-  a separate 8 MiB sample (`tokenizer.train_bytes`). The consolidated master
-  config overrides this for the cloud runner (full 1.92 GB file).
-
-## License / provenance
-
-UENR is distributed under the **Apache License, Version 2.0**
-(SPDX-License-Identifier: `Apache-2.0`). The complete license text is in the
-root [`LICENSE`](LICENSE) file.
-
-```
-SPDX-License-Identifier: Apache-2.0
-```
-
-The project is original C code. Its architecture and training ideas were
-informed by `karpathy/llm.c` (MIT-licensed; framework-free C trainer
-structure) and the Apache-2.0-licensed MiniMind project (RMSNorm/RoPE/GQA/
-SwiGLU model family), audited in `docs/AUDIT.md`. No source code from either
-repository is copied, linked, or vendored; the implementations in this tree
-were written for UENR. Both reference licenses are permissive and compatible
-with Apache-2.0. Because no third-party source or required NOTICE is included,
-no separate NOTICE file is distributed.
+- The published model is a **base** LM: held-out val **4.4531 / 85.89**.
+  Raw generations are textbook-style fragments and are not reliable for
+  question answering. SFT/DPO were trained but overfit the tiny alignment
+  sets, so the pretrain checkpoint is the published model.
+- The model is English-only and bounded by its 23M-token corpus. It is not a
+  complete Basic 1--SHS 3 curriculum and can repeat or hallucinate.
+- The tokenizer sanitizer does UTF-8 validation, line normalization and a
+  small NFC-lite Latin composition table, not full NFC/NFKC; generated byte
+  output may be invalid UTF-8.
+- The laptop default trains a 200 MiB TinyStories slice, not the full 1.8 GB,
+  by design (`prepare.max_bytes`); the Ghana config is the one behind the
+  published model.
 
 ## Ghana Education Corpus (English-only, 1.7k textbook-derived documents)
 
@@ -384,3 +353,22 @@ bash corpus/pipeline.sh    # resumable extract -> clean -> chunk -> qa -> convo
 
 The menu (item 22, "Ghana corpus") drives the same commands. Cloud runs pick
 the profile with `scripts/dispatch.sh pretrain -f uenr_config=config/uenr.ghana.toml`.
+
+## License / provenance
+
+UENR is distributed under the **Apache License, Version 2.0**
+(SPDX-License-Identifier: `Apache-2.0`). The complete license text is in the
+root [`LICENSE`](LICENSE) file.
+
+```
+SPDX-License-Identifier: Apache-2.0
+```
+
+The project is original C code. Its architecture and training ideas were
+informed by `karpathy/llm.c` (MIT-licensed; framework-free C trainer
+structure) and the Apache-2.0-licensed MiniMind project (RMSNorm/RoPE/GQA/
+SwiGLU model family), audited in `docs/AUDIT.md`. No source code from either
+repository is copied, linked, or vendored; the implementations in this tree
+were written for UENR. Both reference licenses are permissive and compatible
+with Apache-2.0. Because no third-party source or required NOTICE is included,
+no separate NOTICE file is distributed.
