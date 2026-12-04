@@ -219,9 +219,9 @@ batch_size = 64
 grad_accum = 1
 seq_len = 256
 max_steps = 20000
-# Cloud: 1.41e-3 (sqrt(64/32) scaling for batch 64; bench run 44375533674).
-# laptop default: 1.0e-3
-lr = 1.41e-3
+# Cloud winner: 5e-4 (run 47095863324, batch 64; the earlier sqrt-scaled
+# 1.41e-3 from bench 44375533674 overfit). laptop default: 1.0e-3
+lr = 5.0e-4
 min_lr = 5.0e-5
 warmup_steps = 20
 weight_decay = 0.2
