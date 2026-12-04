@@ -163,8 +163,9 @@ them as release assets, loads the previous phase checkpoint, and publishes a
 stable per-phase checkpoint.
 
 The build keeps the Ivy Bridge/AVX1 laptop path and runtime-selects AVX2+FMA
-or AVX-512 on the runner. The tuned pretrain profile (batch 64, 1,600 steps)
-measured about **7.4k tokens/s** on the hosted 4-vCPU runner. See
+or AVX-512 on the runner. The 8.45M default profile measured about **7.4k
+tokens/s** on the hosted 4-vCPU runner (batch 64); the current Ghana 4.0M
+C=128 chain measured **~1.5k tok/s** at its late resume on the same runner. See
 [docs/CLOUD_TRAINING.md](docs/CLOUD_TRAINING.md) for modes, caches and measured
 wall times, and [docs/ARCH_OPTIMIZATION.md](docs/ARCH_OPTIMIZATION.md) for
 kernel and benchmark details.
@@ -299,6 +300,7 @@ and git-ignored.
   and INT8 is the default KV format (64 B/token, ~1.04× decode); a packed
   INT4 training base remains future work. The legacy QLoRA path is retained
   but unused.
+- **Legacy reward/PPO:** the retired learned reward model was designed as an
   estimator with a genuine gradient; the reward is a configurable
   length/format/repetition heuristic, not a human preference model. (The PPO
   implementation remains as legacy code.)
@@ -343,7 +345,8 @@ make corpus-build          # build corpus/tools + tests (make test includes them
 bash corpus/pipeline.sh    # resumable extract -> clean -> chunk -> qa -> convo
 ./uenr --config config/uenr.ghana.toml tok-train
 ./uenr --config config/uenr.ghana.toml prepare --phase all
-./uenr --config config/uenr.ghana.toml train --steps 200
+./uenr --config config/uenr.ghana.toml train --steps 2000   # ~4h21m on the runner
+./uenr --config config/uenr.ghana.toml train --resume
 ```
 
 The menu (item 22, "Ghana corpus") drives the same commands. Cloud runs pick
