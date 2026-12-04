@@ -50,8 +50,9 @@ held-out val tokens** (near-duplicate-free v2), **5,606 SFT samples** and
 | DPO | [47252850759](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47252850759) | 120 | 0.4202, pair acc 1.00 | 6.4784 / 650.93 |
 | Eval | [47253449852](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47253449852) | n/a | n/a | DPO **6.5980 / 733.62** (runner, 4x256) |
 
-The val-selected pretrain checkpoint (`model_best.bin`, step 1708) is the best
-model by held-out loss. SFT and DPO drive training loss to ~0.07/0.42 and DPO
+The val-selected pretrain checkpoint (run artifact `model_best.bin`, published
+as release `pretrain.bin` and HF `model.bin`, step 1708) is the best model by
+held-out loss. SFT and DPO drive training loss to ~0.07/0.42 and DPO
 pair accuracy to 100%, but **held-out val rises from 4.45 to 6.30/6.48**, so
 neither is published as the base model at this data scale. All numbers above
 use the canonical 16,384-vocab tokenizer (128,920 bytes, md5
@@ -71,6 +72,37 @@ newest 256) caps the same cache at **388 rows (~24 KiB INT8)** at a 1.4–2×
 long-context decode gain; set `inference.kv_evict = true`. At `max_seq=65536`,
 end-to-end inference RSS is **150.8 MB** (vs 985.8 MB with the naive full-slot
 cache and full-size inference scratch).
+
+## Run the published model
+
+The val-selected pretrain checkpoint is live at
+[michaelowusuntim6/uenr-ghana-base](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
+and in the `pretrain-checkpoint` release.  The helper fetches `model.bin`,
+the canonical tokenizer and the tokenizer text files into
+`artifacts/published/`, verifies tokenizer md5
+`6e278b99994810e0b413e492004147e7`, and generates a matching config there
+— the repository's own `artifacts/` and checkpoints are not overwritten:
+
+```bash
+scripts/infer_published.sh --prompt "Photosynthesis is the process by which" --tokens 40 --greedy
+scripts/infer_published.sh --chat
+scripts/infer_published.sh --eval --batches 16 --seq 256   # needs data/val.bin
+```
+
+The first run downloads ~16.5 MB; later runs reuse the cache (`--offline`
+forbids network access, `--force` re-fetches).  `make infer-published` and
+`make eval-published` wrap the same commands.  The generated config can also
+be used directly:
+
+```bash
+./uenr --config artifacts/published/uenr.published.toml \
+  infer --model artifacts/published/model.bin \
+  --prompt "Photosynthesis is the process by which" --tokens 40 --greedy
+```
+
+Expected canonical eval at 16x256: **4.4531 / ppl 85.89**.  Prompt/chat and
+batch inference need only the four model-repo files; `--eval` additionally
+needs `data/val.bin` from a prior `uenr prepare`.
 
 ## What changed in the productionization pass
 
@@ -113,6 +145,7 @@ make -j2
 ./uenr train --steps 100
 ./uenr train --resume          # after a shutdown/interrupt
 ./uenr infer --prompt "Once upon a time"
+scripts/infer_published.sh --chat   # published Ghana model (downloads once)
 ```
 
 Or use the numbered launcher (everything returns to the menu after Enter):
