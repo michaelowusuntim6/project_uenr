@@ -41,8 +41,10 @@ The full chain ran on the GitHub Actions CPU runner: pretrain 1,708 steps
 (6.2969 / 542.88), DPO 120 steps (6.4784 / 650.93; runner 6.5980 / 733.62).
 SFT/DPO minimize their own losses but overfit the small alignment sets, so
 the **val-selected pretrain `model_best.bin`** is the publish target, not the
-DPO checkpoint. The v0.1.0 artifacts described below are unchanged and remain
-the release record; see `docs/STATUS.md` for the current chain table.
+DPO checkpoint. It is published as release `pretrain-checkpoint/pretrain.bin`
+(= HF `model.bin`, md5 `700797100488abbd5cfb393d0126327c`). The v0.1.0
+artifacts described below are unchanged and remain the release record; see
+`docs/STATUS.md` for the current chain table.
 
 
 
