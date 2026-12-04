@@ -47,25 +47,27 @@
   pretrain 1,708 steps (4.4187 / ppl 83.0 in-run; 4.4531 / 85.89 canonical
   local), SFT 300 (6.2969 / 542.88), DPO 120 (6.4784 / 650.93; runner
   6.5980 / 733.62), eval (run 47253449852). Alignment overfits the small
-  sets, so the pretrain `model_best.bin` is the publish target.
+  sets, so the pretrain checkpoint at step 1708 is the publish target.
+- **Published**: [HF dataset](https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus)
+  and [HF model](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
+  (release `pretrain-checkpoint` / `pretrain.bin` = HF `model.bin`, the
+  val-selected step-1708 checkpoint, canonical tokenizer, measured model
+  card). `scripts/infer_published.sh` fetches and runs it locally.
 
 ## Next
 
-1. **Publish the Ghana pretrain checkpoint** (`pretrain-checkpoint` /
-   `model_best.bin`, step 1708) to HuggingFace as the model repo, with the
-   canonical tokenizer and a card containing the measured val numbers above.
-2. **Grow the alignment data** (SFT/DPO) before another chain: at 5,606/585
+1. **Grow the alignment data** (SFT/DPO) before another chain: at 5,606/585
    samples, SFT/DPO raise held-out val from 4.45 to 6.30/6.48 and are not
    publishable. This is the option-3 (more data) precondition.
-3. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
+2. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
    KV, HCA/CSA hybrid attention, bounded replay, QAT-heavy variants. These
    are experiments, not defaults.
-4. **Scale-profile draft retraining** so draft speculation wins at 64.8M.
-5. **Speculative decoding that wins** and display sanitizer/full NFC.
-6. **Scale-up run** (20–50M total params / larger corpus): the epoch formula
+3. **Scale-profile draft retraining** so draft speculation wins at 64.8M.
+4. **Speculative decoding that wins** and display sanitizer/full NFC.
+5. **Scale-up run** (20–50M total params / larger corpus): the epoch formula
    already scales the budget.
-7. **Kernel follow-ups:** pack A panels, measure AVX-512 at 2 threads, and
+6. **Kernel follow-ups:** pack A panels, measure AVX-512 at 2 threads, and
    investigate the 1024-cube memory bound.
-8. **Smarter SFT packing** (document-boundary masks, no padding waste).
-9. **Packed INT4 training base (legacy QLoRA item)**: only if QLoRA research
+7. **Smarter SFT packing** (document-boundary masks, no padding waste).
+8. **Packed INT4 training base (legacy QLoRA item)**: only if QLoRA research
    is revived; the supported pipeline uses full fine-tuning.
