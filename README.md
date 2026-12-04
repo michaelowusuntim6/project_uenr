@@ -34,6 +34,33 @@ run, a fresh 100-step Adafactor pretrain reached **val loss 4.157 / ppl 63.89**
 RSS was **215,748 KiB**. Throughput, perplexity and RSS numbers are
 context-dependent; see `docs/BENCHMARKS.md` and `docs/RELEASE.md`.
 
+## Current status (2026-12-04)
+
+The Ghana Education Corpus profile is now trained **end-to-end on the cloud
+runner** (GitHub Actions, 4 logical CPUs). Exact profile: **4,021,056 total /
+547,648 active parameters**, 4 layers, C=128, 8 experts top-1 with a 128-wide
+shared expert, MQA, vocab 16,384. Corpus: **23,067,942 train + 753,705
+held-out val tokens** (near-duplicate-free v2), **5,606 SFT samples** and
+**585 DPO pairs**.
+
+| Phase | Run | Steps | Final train loss | Held-out val (canonical tokenizer, 16x256) |
+|---|---|---|---|---|
+| Pretrain | [47043276461](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47043276461) + [47095863324](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47095863324) | 1708 | 4.6486, ema 4.5842 | **4.4531 / ppl 85.89** (in-run hook 4.4187 / 83.0 at step 1708) |
+| SFT | [47248335256](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47248335256) | 300 | 0.0655, ema 0.0945 | 6.2969 / 542.88 |
+| DPO | [47252850759](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47252850759) | 120 | 0.4202, pair acc 1.00 | 6.4784 / 650.93 |
+| Eval | [47253449852](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47253449852) | n/a | n/a | DPO **6.5980 / 733.62** (runner, 4x256) |
+
+The val-selected pretrain checkpoint (`model_best.bin`, step 1708) is the best
+model by held-out loss. SFT and DPO drive training loss to ~0.07/0.42 and DPO
+pair accuracy to 100%, but **held-out val rises from 4.45 to 6.30/6.48**, so
+neither is published as the base model at this data scale. All numbers above
+use the canonical 16,384-vocab tokenizer (128,920 bytes, md5
+`6e278b99994810e0b413e492004147e7`); earlier local evals of cloud checkpoints
+with the stale v1 tokenizer were cross-tokenizer artifacts and are not
+generalization evidence. Details: [docs/STATUS.md](docs/STATUS.md),
+[docs/CLOUD_TRAINING.md](docs/CLOUD_TRAINING.md), [corpus/PROGRESS.md](corpus/PROGRESS.md).
+
+
 Long context is where the architecture pays off: the shipped 4-layer model has
 only two active KV slots (one sliding-window ring, one global), so KV storage is
 **256 B/token** FP32 (256 MB at 1M tokens; 128 MB FP16, **64 MB INT8 (61 MiB)**, 40 MB
