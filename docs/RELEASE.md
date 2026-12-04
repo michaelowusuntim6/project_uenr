@@ -27,6 +27,25 @@ Detailed documentation: [`docs/DETAILED.md`](DETAILED.md), architecture in
 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md), formulas in
 [`docs/FORMULAS.md`](FORMULAS.md).
 
+## 1.1 Post-release addendum: Ghana Education Corpus (2026-12-04)
+
+v0.1.0 shipped the TinyStories profile. Since the release the repository has
+a second, Ghana-specific profile (`config/uenr.ghana.toml`): **4,021,056
+total / 547,648 active** params, 4 layers, C=128, 8 experts top-1 plus a
+128-wide shared expert, vocab 16,384. Corpus v2: **23,067,942 train + 753,705
+held-out val tokens**, **5,606 SFT samples**, **585 DPO pairs**, canonical
+tokenizer md5 `6e278b99994810e0b413e492004147e7`.
+
+The full chain ran on the GitHub Actions CPU runner: pretrain 1,708 steps
+(in-run 4.4187 / ppl 83.0; canonical local 4.4531 / 85.89), SFT 300 steps
+(6.2969 / 542.88), DPO 120 steps (6.4784 / 650.93; runner 6.5980 / 733.62).
+SFT/DPO minimize their own losses but overfit the small alignment sets, so
+the **val-selected pretrain `model_best.bin`** is the publish target, not the
+DPO checkpoint. The v0.1.0 artifacts described below are unchanged and remain
+the release record; see `docs/STATUS.md` for the current chain table.
+
+
+
 ## 2. Model architecture
 
 | Property | Shipped value |
