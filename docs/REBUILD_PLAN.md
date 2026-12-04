@@ -223,6 +223,28 @@
         model_best.bin to the pretrain-checkpoint-run artifact.
       Cost: 8×16384 forward tokens per eval ≈ 1–2% of a 100-step block
       on the runner. make test green.
+- [x] P7.5 ROOT CAUSE of the CHAIN_HOLD — evaluation-tokenizer mismatch,
+      not overfitting. Evidence chain:
+      * Runner standalone eval (AVX2) of run-47095863324's released
+        model_best: val 4.5326; its own --simd avx1 kernel path: 4.5326
+        (identical to 5 decimals) — AVX1 and AVX2 kernels agree.
+      * Laptop (AVX1 build) eval of the SAME file: 9.6 — and 9.86 on the
+        TRAIN split, i.e. ~ln(16384)=9.70 = uniform-guess level.
+      * Cause: the laptop's artifacts/tokenizer.bin was the Nov-30 v1-
+        corpus tokenizer; every cloud run retrains the tokenizer on the
+        runner (deterministic: local re-train on v2 text reproduced the
+        runner tokenizer byte-for-byte, md5 6e278b99...). Cloud-trained
+        weights scored against the stale tokenization read as untrained.
+      * Re-eval with the canonical (published) tokenizer: val 4.4531
+        ppl 85.9 — matches the in-run hook (4.4187 @ 1708).
+      Consequences: (a) P7.2's CHAIN_HOLD is reversed — true val 4.45
+      < 6.0 → CHAIN_GO; (b) ALL prior local evals of CLOUD-trained
+      checkpoints (run-1 val divergence, shrink-run 9.31/9.38, run-2
+      9.58, the GRPO ppl-49k reading) were cross-tokenizer artifacts and
+      must not be cited as generalization evidence; locally-trained +
+      locally-evaluated numbers (40-step parity 6.54/6.50) remain valid.
+      (c) Canonical tokenizer = the one tok-train produces from the v2
+      corpus (deterministic); local artifacts now match the runner.
 - [x] P7.4 Dispatch: run 47095863324 (pretrain 2000, lr 5e-4 explicit,
       VAL_EVERY=100 — the release will carry the val-selected
       model_best.bin and the log will contain the full val curve).
