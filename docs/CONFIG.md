@@ -115,7 +115,9 @@ changing a dataset needs no workflow edit. Formats and examples are in
 `batch_size` (sequences per optimizer step; cloud 64, laptop 16),
 `grad_accum` (micro-batches per step; `batch_size % grad_accum == 0`; cloud 1,
 laptop 2), `seq_len` (256; tokens/step = batch_size × seq_len),
-`max_steps`, `lr` (default 1e-3 from the sweep), `min_lr`, `warmup_steps` (20), `weight_decay`, `beta1`, `beta2`,
+`max_steps`, `lr` (default profile 1.41e-3, Ghana 5.0e-4; the workflow
+`lr` input defaults to 5.0e-4 and overrides the config on dispatch),
+`min_lr`, `warmup_steps` (20), `weight_decay`, `beta1`, `beta2`,
 `adam_eps`, `clip`, `sampled_softmax`
 (negative-sampled training; default off), `sampled_negatives`, `z_loss`,
 `ema_decay` (0 off), `optim8` (blockwise INT8 first moment), and
