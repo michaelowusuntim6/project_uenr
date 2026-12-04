@@ -218,9 +218,9 @@ jobs:
           retention-days: 7
 
   # Wall-time estimates are for the 4-vCPU runner at the tuned defaults.
-  # Pretrain: 2000 requested; the Ghana scheduler planned 1708 steps (1 epoch
-  # over the 23.07M-token corpus), measured 4h21m across two segments
-  # (1408 + 300 resume) at ~1.5k tok/s late in the run.
+  # Pretrain: 2000 requested; the Ghana scheduler planned 1708 steps (the
+  # 23.07M-token corpus is smaller than the 2000 x 16,384 budget), measured
+  # 4h21m across two segments (1408 + 300 resume) at ~1.5k tok/s late.
   pretrain:
     name: Pretrain
     runs-on: ubuntu-latest
