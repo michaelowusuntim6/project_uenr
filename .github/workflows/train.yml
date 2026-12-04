@@ -218,7 +218,9 @@ jobs:
           retention-days: 7
 
   # Wall-time estimates are for the 4-vCPU runner at the tuned defaults.
-  # pretrain: 1600 steps x 16,384 tokens = 26.2M tokens, ~65 min at 6.7k tok/s.
+  # Pretrain: 2000 requested; the Ghana scheduler planned 1708 steps (1 epoch
+  # over the 23.07M-token corpus), measured 4h21m across two segments
+  # (1408 + 300 resume) at ~1.5k tok/s late in the run.
   pretrain:
     name: Pretrain
     runs-on: ubuntu-latest
@@ -269,7 +271,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # sft: 1000 steps, target < 15 min.
+  # sft: 400 requested; the scheduler planned 300 steps (716,193 SFT tokens),
+  # measured 31m at ~11 s/step on the C=128 Ghana profile.
   sft:
     name: SFT
     runs-on: ubuntu-latest
@@ -360,7 +363,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # eval: < 20 min.
+  # eval: measured ~2 min at 4x256 on the Ghana DPO checkpoint.
   eval:
     name: Evaluate
     runs-on: ubuntu-latest
