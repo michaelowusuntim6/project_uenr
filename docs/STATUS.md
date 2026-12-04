@@ -66,8 +66,12 @@ Consequences, all measured:
    windows.
 
 Publish target: `pretrain-checkpoint` / `model_best.bin` (step 1708), NOT the
-SFT or DPO checkpoint. The HF dataset is already published; the model repo is
-still to be created from this checkpoint.
+SFT or DPO checkpoint. **Published**:
+[HF dataset](https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus)
++ [HF model](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
+(model.bin = the val-selected checkpoint, tokenizer.bin = canonical,
+vocab/merges, model card with the measured table). Local verification at
+time of upload: val 4.4531 / ppl 85.89; 40-token greedy generation coherent.
 
 ## Verified commands
 
