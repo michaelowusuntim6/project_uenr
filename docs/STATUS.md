@@ -51,7 +51,8 @@ corpus).
 Consequences, all measured:
 
 1. The **val-selected pretrain checkpoint** (`model_best.bin`, step 1708) is
-   the best model: 4.4187 in-run / 4.4531 canonical local. The chain gate
+   the best model: 4.4187 in-run / 4.4531 canonical local; published as
+   release `pretrain-checkpoint/pretrain.bin` / HF `model.bin`. The chain gate
    (< 6.0) is met at pretrain, so SFT/DPO were allowed to run.
 2. **SFT and DPO overfit their tiny alignment sets.** Final training losses
    are 0.0945 (SFT ema) and 0.4202 (DPO), and DPO reaches 100% pair accuracy,
@@ -162,7 +163,8 @@ and JSON constraints. `make check` builds everything including benchmarks.
 - **Ghana SFT/DPO overfit (current):** pretrain val 4.4531, SFT 6.2969, DPO
   6.4784 canonical local (runner DPO 6.5980 at 4x256). Training losses fall to
   0.0945/0.4202 and DPO pair accuracy is 1.00, but held-out LM loss rises, so
-  the pretrain `model_best.bin` is the publishable checkpoint.
+  the pretrain checkpoint (run `model_best.bin`, published as release
+  `pretrain.bin` / HF `model.bin`) is the published model.
 - **Cross-tokenizer evals are invalid:** every earlier local eval of a
   cloud-trained checkpoint used the stale v1 tokenizer and must not be cited;
   only the canonical-tokenizer rows above are comparable.
