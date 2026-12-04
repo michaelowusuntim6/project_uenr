@@ -141,7 +141,7 @@ fi
 
 MODEL_SIZE=$(wc -c < "$MODEL")
 [ "$MODEL_SIZE" -eq "$MODEL_BYTES" ] || \
-    die "model.bin is $MODEL_SIZE bytes, expected $MODEL_BYTES; the published model changed, rerun with --force or update this script"
+    die "model.bin is $MODEL_SIZE bytes, expected $MODEL_BYTES; the published model changed — update MODEL_BYTES in this script or run ./uenr directly"
 [ "$(head -c 4 "$MODEL")" = "UMDL" ] || die "model.bin is not a UMDL checkpoint"
 [ -s "$CACHE_DIR/vocab.txt" ] || die "vocab.txt is empty"
 [ -s "$CACHE_DIR/merges.txt" ] || die "merges.txt is empty"
