@@ -1,15 +1,16 @@
 
-> **Status note:** the authoritative, item-by-item execution record with
-> measured xN and commit hashes is `docs/CHECK_LIST.md` (items 1–58). Several boxes
-> below predate the optimization/DOCUMENT program; see `STATUS.md` for the
-> final measured state.
+> **Status note:** this is the historical build checklist. The authoritative,
+> item-by-item execution record with measured xN and commit hashes is
+> `docs/CHECK_LIST.md` (items 1–58), and the current state (including the
+> Ghana Education Corpus chain) is `docs/STATUS.md`.
 >
 # UENR TODO — Detailed Build Checklist (living)
 
 > Tick `[x]` when complete. Add new items as discovered.
 > Rule: **no hardcoded hyperparameters outside `config/uenr.toml`**.
 > Target: i5-3210M, 2C/4T, AVX1 + F16C, no FMA/AVX2, measured 33.9 GFLOP/s/core
-> and 13.4 GB/s DRAM at 2 threads. Model: 8.47M total / 1.30M active params.
+> and 13.4 GB/s DRAM at 2 threads. Default model: 8,451,456 total /
+> 1,275,264 active params; Ghana profile: 4,021,056 / 547,648.
 
 ---
 
@@ -140,8 +141,12 @@
 - [x] `README.md`, `.gitignore`, `docs/` complete set (12 documents).
 - [x] AUDIT and FORMULAS/ARCHITECTURE/CONFIG/TOKENIZER/TRAINING/MOE/
       INFERENCE/BUILD/LAUNCHER/ROADMAP.
-- [x] `git init` + commit (local only; no push).
+- [x] `git init` + commit; pushed to `michaelowusuntim6/project_uenr`.
 - [x] final clean build + tests + tokenizer/prepare + pretrain + inference demo.
+- [x] GitHub Actions cloud training (`pipeline|smoke|bench|...` modes), releases,
+      artifacts and a 30-min chain babysitter; see `docs/CLOUD_TRAINING.md`.
+- [x] Ghana Education Corpus v2 built and published on HuggingFace; the
+      current pretrain -> SFT -> DPO -> eval chain is tracked in `STATUS.md`.
 
 ---
 
