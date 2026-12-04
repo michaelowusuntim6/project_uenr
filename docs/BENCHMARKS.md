@@ -78,8 +78,8 @@ runner (4 logical CPUs), not the laptop.
 
 Interpretation: pretrain is the only phase that improves held-out loss.
 SFT/DPO minimize their own losses (0.09/0.42, pair accuracy 1.00) but raise
-val from 4.45 to 6.30/6.48, so the val-selected pretrain checkpoint
-`model_best.bin` is the release candidate. The earlier 9.31/9.38/9.58 local
+val from 4.45 to 6.30/6.48, so the val-selected pretrain checkpoint is the
+published model (release `pretrain-checkpoint/pretrain.bin` = HF `model.bin`). The earlier 9.31/9.38/9.58 local
 readings of cloud checkpoints were stale-tokenizer artifacts, not
 generalization measurements; see `docs/STATUS.md`.
 
