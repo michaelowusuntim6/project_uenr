@@ -486,8 +486,9 @@ allocation.
   tokens/step), or ~6,225 at laptop batch 16 (4,096 tokens/step); the default
   200 MiB corpus is larger than that target, so the workflow's `steps_pretrain`
   cap of **2,000** (32.8M tokens) runs. The Ghana profile (active 547,648)
-  targets ~11.0M against a 23.07M-token corpus, so the scheduler clamps to one
-  epoch: first dispatch 1,408 steps, resume dispatch 1,708 total (300 new).
+  targets ~11.0M against a 23.07M-token corpus, so the formula calls for a
+  single pass: the first dispatch planned 1,408 steps; the resume dispatch
+  planned 1,708 total (300 new).
 - Plateau early stop on an EMA of loss (`ema_beta`, `plateau_window`,
   `plateau_delta`, `min_steps_before_stop`).
 - Optional sequence-length curriculum: `seq_ramp_steps` ramps from
