@@ -80,7 +80,36 @@ document explains how each number is achieved and what its trade-offs are.
    - `src/menu.c` — interactive launcher.
    - `config/uenr.toml` — the single source of truth for every hyperparameter.
 
-### 1.2 One-paragraph summary of the engineering bet
+### 1.2 The Ghana profile (current chain)
+
+`config/uenr.ghana.toml` is the Ghana Education Corpus profile: **4,021,056
+total / 547,648 active** parameters, 4 layers, C=128, 4 query heads, 1 KV
+head (MQA), head_dim 32, 8 experts top-1 plus a 128-wide shared expert, vocab
+16,384. The corpus (see `docs/CORPUS.md`) has **23,067,942 train + 753,705
+held-out val tokens** (near-duplicate-free v2), **5,606 SFT samples** (606
+exam Q&A + 5,000 dialogues, 1,000 tool-call) and **585 DPO pairs**. The
+canonical tokenizer is the 16,384-vocab byte-level BPE built from the v2
+text: 128,920 bytes, md5 `6e278b99994810e0b413e492004147e7`, reproducible
+byte-for-byte.
+
+The full chain ran on the cloud CPU runner (4 vCPU, batch 64, seq 256):
+
+| Phase | Run | Steps | Held-out val (canonical tokenizer, 16x256) |
+|---|---|---|---|
+| Pretrain | 47043276461 (1408) + 47095863324 (300, resume) | 1708 | **4.4531 / ppl 85.89**; in-run hook 4.4187 / 83.0 at step 1708 |
+| SFT | 47248335256 | 300 (400 requested) | 6.2969 / 542.88 |
+| DPO | 47252850759 | 120 | 6.4784 / 650.93 |
+| Eval | 47253449852 | n/a | DPO **6.5980 / 733.62** on the runner (4x256) |
+
+The measured outcome is a base-LM success and an alignment failure. Pretrain
+is the only phase that improves held-out loss; SFT and DPO drive their own
+losses down (ema 0.0945 and 0.4202, DPO pair accuracy 1.00) but raise val
+from 4.45 to 6.30/6.48. The publish target is therefore the val-selected
+pretrain `model_best.bin` at step 1708, not the DPO checkpoint. Every earlier
+local eval of a cloud checkpoint that read 9.3-9.6 used the stale v1
+tokenizer and is invalid; see `docs/STATUS.md` and `docs/BENCHMARKS.md`.
+
+### 1.3 One-paragraph summary of the engineering bet
 
 A conventional implementation assumes a GPU, a framework, dense attention and
 dense FFNs, and accepts whatever memory the framework allocates. UENR starts
@@ -809,7 +838,28 @@ numbers in the headline table.
 | Cross-layer sharing | params 8,474,560→8,449,920 at that stage; training 1.04×; donor grads FD-checked |
 | QLoRA 50-step A/B | EMA 3.8067 vs 3.8380 (plain LoRA) |
 
-### 12.2 Memory and speed
+### 12.2 Ghana profile chain (2026-12-04)
+
+Cloud runner (4 logical CPUs), `config/uenr.ghana.toml`, batch 64, seq 256.
+All held-out val numbers use the canonical tokenizer and 16x256 = 16,384
+tokens unless marked runner 4x256.
+
+| Phase | Run | Steps | Wall time | Final train loss | Held-out val |
+|---|---|---|---|---|---|
+| Pretrain, first segment | 47043276461 | 1408 | 3h24m | - | - |
+| Pretrain, resume | 47095863324 | 300 (total 1708) | 57m | 4.6486, ema 4.5842 | **4.4531 / ppl 85.89**; in-run 4.4187 / 83.0 |
+| SFT | 47248335256 | 300 (400 requested) | 31m | 0.0655, ema 0.0945 | 6.2969 / 542.88 |
+| DPO | 47252850759 | 120 | 15s training (3m job) | 0.4202, pair acc 1.00 | 6.4784 / 650.93 |
+| Eval | 47253449852 | n/a | ~2m | n/a | DPO 6.5980 / 733.62 (4x256) |
+
+Pretrain throughput measured ~1.5k tok/s (24 GFLOP/s, mfu 17.8%) late in
+the resume; the first segment ran 1,836 tok/s (29.1 GFLOP/s, mfu 21.5%). The
+val-selected `model_best.bin` (step 1708) is the best checkpoint. SFT/DPO
+overfit: their own losses fall but held-out val rises above the 6.0 gate. The
+earlier 9.31/9.38/9.58 local readings were stale-v1-tokenizer artifacts and
+are not comparable.
+
+### 12.3 Memory and speed
 
 Earlier development measurements (different code states/configs); the v0.1.0
 validation RSS is in the headline table.
@@ -832,7 +882,7 @@ validation RSS is in the headline table.
 | Q4 KV | 0.77–0.83× decode, 6.4× smaller, argmax 64/64 after QAT |
 | Ternary KV | 0.14–0.32× decode, 10.7× smaller, argmax 63/64 |
 
-### 12.3 What the KV numbers mean
+### 12.4 What the KV numbers mean
 
 At 1M tokens:
 
