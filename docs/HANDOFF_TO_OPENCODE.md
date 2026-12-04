@@ -1,5 +1,10 @@
 # Handoff to OpenCode
 
+> **Historical (2026-11-30 handoff).** Kept for its branch/merge and engineering
+> notes only. Current state and measured chain: [`STATUS.md`](STATUS.md). The
+> 19/19 test count and 1,600-step / lr-1.41e-3 defaults below predate the
+> 20-suite tree and the 2000/400/120 Ghana chain.
+
 State at handoff:
 
 - Merge of `orchestration`: **8babb3b**; later docs/install follow-ups are
