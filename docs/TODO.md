@@ -146,7 +146,11 @@
 - [x] GitHub Actions cloud training (`pipeline|smoke|bench|...` modes), releases,
       artifacts and a 30-min chain babysitter; see `docs/CLOUD_TRAINING.md`.
 - [x] Ghana Education Corpus v2 built and published on HuggingFace; the
-      current pretrain -> SFT -> DPO -> eval chain is tracked in `STATUS.md`.
+      full pretrain -> SFT -> DPO -> eval chain ran on the cloud runner:
+      pretrain 1,708 steps val 4.4531 / 85.89 canonical local (4.4187 in-run),
+      SFT 300 steps val 6.2969 / 542.88, DPO 120 steps val 6.4784 / 650.93
+      (runner 6.5980 / 733.62). Alignment overfits, so publish the pretrain
+      `model_best.bin`; see `STATUS.md`.
 
 ---
 
@@ -168,6 +172,11 @@
   - AdamW `v·rsqrt(v)` produced NaN for zero-gradient tensors (now `vsqrtps`);
   - tokenizer worker arguments were freed while threads still used them;
   - menu inference via `system()` lost piped stdin (now in-process).
+- 2026-12-04 Ghana chain completed end-to-end: pretrain 1,708 steps
+  (3h24m + 57m resume) val 4.4187 in-run / 4.4531 canonical local;
+  SFT 300 steps (31m) val 6.2969; DPO 120 steps (15s) val 6.4784,
+  pair acc 1.00; runner eval 6.5980 / 733.62. Decision: publish the
+  val-selected pretrain checkpoint, not DPO.
 - Retired: token-level PPO/value head and the QLoRA INT4 training base are
   not in the supported pipeline. Still open: full NFC/NFKC + display
   sanitizer, optional opbench, and the deferred long-context KV experiments
