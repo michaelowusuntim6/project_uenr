@@ -1,10 +1,9 @@
 # Ghana Corpus Build — Living Checklist
 
 > This file is the step-by-step state of the corpus build. Update it after
-> every completed step. If a session is interrupted, resume from the first
-> unchecked box. Source library: `~/Documents/GhanaTextbooks` (1,739 files).
-> Deadline: laptop-dependent work must be pushed before 14:00 GMT today;
-> cloud pretrain continues on GitHub runners afterwards.
+> every completed step. Historical log through 2026-12-04. Source library:
+> `~/Documents/GhanaTextbooks` (1,739 files). The build and the full cloud
+> chain are complete; see `docs/STATUS.md` for the current state.
 
 ## Status legend
 [ ] todo · [~] in progress · [x] done · [!] blocked/notes
@@ -106,3 +105,18 @@
   runners. SFT/DPO/GRPO were NOT chained onto this base (bar: val<6.0).
   Best checkpoint on releases: pretrain-checkpoint (6.28M shrunk model).
   Dataset: huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus.
+
+- 2026-12-04 — FINAL chain on the near-duplicate-free v2 corpus (90,731
+  train lines / 23,067,942 tokens; 3,488 val lines / 753,705 tokens; 5,606
+  SFT; 585 DPO; canonical tokenizer 128,920 bytes, md5
+  `6e278b99994810e0b413e492004147e7`):
+  pretrain run 47043276461 (1,408 steps, 3h24m) + 47095863324 (300 resumed,
+  57m = 1,708 total), train 4.6486 / ema 4.5842, in-run val **4.4187 / ppl
+  83.0** at step 1708; canonical local **4.4531 / 85.89** (16x256).
+  SFT run 47248335256 (300 of 400 planned steps, 31m), ema 0.0945, val
+  **6.2969 / 542.88**. DPO run 47252850759 (120 steps, lr 2e-4, 15s), loss
+  0.4202 / pair acc 1.00, val **6.4784 / 650.93**. Eval run 47253449852:
+  DPO **6.5980 / 733.62** (4x256, AVX1 = AVX2).
+  CHAIN_GO met at pretrain only; SFT/DPO overfit the small alignment sets.
+  Publish the val-selected pretrain `model_best.bin` (step 1708); SFT/DPO
+  are negative alignment results at this data scale.
