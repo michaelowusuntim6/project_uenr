@@ -115,15 +115,21 @@ make corpus-run                                        # build/resume
 
 The interactive menu exposes all of this under item 22 ("Ghana corpus").
 
-## Current measurements (Nov 2026 build)
+## Current measurements (v2 build, 2026-12-02)
 
-- source library: 1,739 files; 1 corrupt PDF skipped; 1,379 English PDFs
-  extracted to 194 MB raw text;
-- after cleaning + dedup (v2, near-duplicate-free): 90,731 train lines
-  (102.0 MB) + 3,488 val lines (3.9 MB), ~24M tokens; removed 70,826 exact
-  + 7,553 MinHash-verified near duplicates + 40 span-overlap chunks;
-- SFT: 606 exam Q&A + 5,000 dialogues (1,000 tool-call) = 5,606 messages;
-- DPO: 585 examiner-distractor pairs.
+- source library: 1,739 files; 1,328 kept in `manifest.json`; 1,379 English
+  PDFs extracted to 193.4 MB raw text; 1 corrupt PDF skipped;
+- after cleaning + dedup (v2, near-duplicate-free): **90,731 train lines
+  (102.0 MB) = 23,067,942 tokens** and **3,488 val lines (3.9 MB) =
+  753,705 tokens** (23,821,647 total); removed 70,826 exact + 7,553
+  MinHash-verified near duplicates + 40 span-overlap chunks;
+- SFT: **5,606 samples** (3.7 MB) = 606 exam Q&A + 5,000 dialogues
+  (1,000 tool-call);
+- DPO: **585 examiner-distractor pairs** (0.1 MB);
+- tokenizer: 16,384-vocab byte-level BPE, 128,920-byte artifact, md5
+  `6e278b99994810e0b413e492004147e7`. The build is deterministic: training
+  the tokenizer locally on the v2 text reproduces the runner artifact
+  byte-for-byte, so local and cloud evals use the same tokenization.
 
 ## Provenance and licensing
 
