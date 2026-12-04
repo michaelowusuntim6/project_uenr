@@ -231,7 +231,7 @@ bootstrap = false
 # bench run 44375533674 chose batch 64 + LR 1.41e-3 on val loss). At seq 256
 # that is 16,384 tokens per optimizer step. laptop default: 16.
 batch_size = 64
-# Gradient accumulation. Cloud 1 => one micro-batch of 32; the previous
+# Gradient accumulation. Cloud 1 => one micro-batch of 64; the previous
 # cloud/laptop profile was batch 16 / accum 2 (16 sequences, micro 8).
 # laptop default: 2
 grad_accum = 1
