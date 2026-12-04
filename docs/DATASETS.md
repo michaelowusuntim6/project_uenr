@@ -219,3 +219,8 @@ questions + teaching/tool-call dialogues). See [CORPUS.md](CORPUS.md) for
 the build and `corpus/PROGRESS.md` for the checklist. The files are
 published at https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus
 and the runner downloads them from there via the `[datasets.*].url` recipes.
+Published sizes: pretrain **23,067,942 train + 753,705 val tokens** (102.0 MB
++ 3.9 MB), SFT **5,606 samples** (3.7 MB), DPO **585 pairs** (0.1 MB); the
+16,384-vocab tokenizer artifact is 128,920 bytes (md5
+`6e278b99994810e0b413e492004147e7`) and is reproduced deterministically by
+`tok-train` on the v2 text.
