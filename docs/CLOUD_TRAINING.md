@@ -9,7 +9,9 @@
   siblings of core 0 and 2/3 of core 1. The diagnostic job prints
   `lscpu -e` and the sibling lists on every run because the host model can
   change.
-- Job timeout: 350 minutes (GitHub cap is 360; margin added).
+- Job timeouts: pretrain **600**, SFT **120**, DPO **45**, eval 45,
+  prepare 120, build 30, diagnostic 20, summarize 10 (GitHub's per-job cap is
+  360 minutes; pretrain is the only long job).
 - Trigger: manual `workflow_dispatch` from the Actions UI.
 - Build: plain `make -j$(nproc)`. Normal objects use `-march=ivybridge`
   (the laptop path); `src/**/*_avx2.c` objects use
@@ -29,8 +31,10 @@
 
 1. Open https://github.com/michaelowusuntim6/project_uenr/actions/workflows/train.yml
 2. Click **Run workflow**, choose a `mode` (`smoke` first), branch `master`,
-   per-phase step counts, `batch_size` (default 64), `lr` (default 0.00141),
-   reward source and whether to bootstrap datasets.
+   `uenr_config` (default `config/uenr.toml`; use
+   `config/uenr.ghana.toml` for the Ghana profile), per-phase step counts
+   (default 2000/400/120), `batch_size` (default 64), `lr` (default 0.0005;
+   DPO `lr_dpo` 0.0002) and whether to bootstrap datasets.
 3. Or use the local orchestrator: `./uenr-menu` option **22. Cloud / GitHub
    trainer**, or `scripts/dispatch.sh <mode> [--steps N] [--watch]`. Both use
    the token from `github_token.txt` (or `gh auth`); see
@@ -47,7 +51,7 @@
 | `run.pin_cpu1` | 1 | 2 | second distinct vCPU (laptop assumed physical 0/2) |
 | `training.batch_size` | 64 | 16 | bench winner; 16,384 tokens/step at seq 256 |
 | `training.grad_accum` | 1 | 2 | one micro-batch of 64; laptop 16/2 |
-| `training.lr` | 0.00141 | 0.001 | sqrt(64/32) scaling for the batch-64 winner |
+| `training.lr` | 0.0005 | 0.001 | run-47095863324 winner; the earlier sqrt-scaled 0.00141 overfit on the Ghana v2 corpus |
 | `run.simd` | auto (AVX-512 on the runner) | auto (AVX1) | runtime dispatch |
 | `prepare.max_bytes` | 2000000000 | 209715200 | covers the full ~1.92 GB TinyStories file |
 | `schedule.target_loss` | 0.0 | 2.2 | CI runs exactly the requested steps |
@@ -107,20 +111,39 @@ The full pipeline was smoke-tested on `cloud-optimization` on 2026-11-18:
 | [44571609522](https://github.com/michaelowusuntim6/project_uenr/actions/runs/44571609522) | `bench` | green | ~45m | INT8 4793 vs Q4 4057 tok/s decode; AVX-512 7735 tok/s pretrain; batch-64 val 3.063 |
 | [44590898840](https://github.com/michaelowusuntim6/project_uenr/actions/runs/44590898840) | `smoke` | all jobs green | ~8m | TOML-driven `uenr datasets` + bootstrap, eviction off |
 
-Those runs predate later changes: the workflow now runs only
-pretrain -> SFT -> DPO -> eval, so a current `smoke` dispatches fewer
-jobs. Smoke step counts are 20 per phase by default. Local
-validation on the same tree: `make test` 19/19 executables (including
-`test_simd_dispatch`), `make smoke` pass, `make check-isa` clean with the
-AVX1 objects AVX2/FMA-free and the AVX2 objects FMA-bearing.
+Those runs predate the Ghana profile. The current Ghana chain
+(`config/uenr.ghana.toml`: 4,021,056 / 547,648 active, 4 layers, C=128, 8
+experts, vocab 16,384) ran through the linear workflow on 2026-12-03/04 at
+batch 64, seq 256, lr 5e-4 (DPO 2e-4), threads 4:
+
+| Run | Mode | Result | Wall time | Notes |
+|---|---|---|---|---|
+| [47043276461](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47043276461) | `pretrain` | success | 3h24m | steps 1-1408; first segment, val-selected hook added later |
+| [47095863324](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47095863324) | `pretrain` | success | 57m | resumed at step 1409 with optimizer state; 1708/1708 planned; in-run best val **4.4187 / ppl 83.0** at step 1708; published `model_best.bin` |
+| [47248335256](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47248335256) | `sft` | success | 31m | requested 400, planned 300 (corpus 716,193 SFT tokens); final ema **0.0945**; local canonical val 6.2969 / 542.88 |
+| [47252850759](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47252850759) | `dpo` | success | 3m | 120 steps, lr 2e-4; final loss 0.4202, pair acc 1.00; local canonical val 6.4784 / 650.93; training 15s |
+| [47253449852](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47253449852) | `eval` | success | ~2m | DPO **6.5980 / ppl 733.62** on 4x256; AVX1 and AVX2 identical |
+
+SFT and DPO overfit: canonical local eval gives pretrain 4.4531 / 85.89,
+SFT 6.2969 / 542.88, DPO 6.4784 / 650.93 (16x256), so the val-selected
+pretrain checkpoint is the publishable model. The DPO run only needs 15s of
+training because each preference pair is a short sequence, unlike the
+16,384-token pretrain steps.
+
+Local validation on the same tree: `make test` pass (every binary),
+`make smoke` pass, `make check-isa` clean with the AVX1 objects AVX2/FMA-free
+and the AVX2 objects FMA-bearing.
 
 ## Known gaps (follow-up work)
 
 1. **Non-pretrain optimizer resume:** SFT/DPO load the previous phase
    checkpoint as weights, but their optimizer step counters are not resumed.
    Pretrain `--resume` restores optimizer state.
-2. **Full-length validation:** only `mode=smoke` has been dispatched so far;
-   the default step counts in the mode table are estimates until a full run.
+2. **SFT/DPO generalization:** both improve their own objective but raise
+   held-out LM loss from 4.45 to 6.30/6.48 at this data scale. The base model
+   to publish is the pretrain `model_best.bin`, not the DPO checkpoint.
+3. **HF model repo:** the dataset is published; the model repo still needs to
+   be created from the pretrain checkpoint.
 
 ## What this workflow does NOT do
 
@@ -156,11 +179,11 @@ The alternatives remain available through the offline conversion script.
 
 | Mode | Jobs that run | Default steps | Measured/scaled wall time | Outputs |
 |---|---|---|---|---|
-| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 2000/400/120 | ~2.5–3 h + prepare (4.0M C=128 ghana model) | three checkpoints |
-| `pretrain` | restore → prepare → build → pretrain | 2000 (32.8M tokens) | ~2–2.5 h at ~4k tok/s (4.0M C=128 model; runner tok/s to be re-measured — laptop A/B measured 669 vs 418 tok/s at C=192) | `pretrain-checkpoint` |
-| `sft` | prepare → sft (loads cached pretrain) | 400 | ~25 min (smoke-scaled) | `sft-checkpoint` |
-| `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 120 | ~5 min (smoke-scaled) | `dpo-checkpoint` |
-| `eval` | prepare → eval (loads DPO/SFT/pretrain) | n/a | < 5 min | run summary only |
+| `pipeline` | pretrain → sft → dpo → eval, strictly sequential | 2000/400/120 | ~5 h + prepare (4.0M C=128 ghana model; measured segments 4h21m + 31m + 15s + 2m) | three checkpoints |
+| `pretrain` | restore → prepare → build → pretrain | 2000 (32.8M tokens) | 1708 planned = **4h21m total**: 1408 steps (3h24m, run 47043276461) + 300 resumed (57m, run 47095863324); ~1.5k tok/s late, 24 GFLOP/s | `pretrain-checkpoint` (val-selected `model_best.bin`) |
+| `sft` | prepare → sft (loads cached pretrain) | 400 | requested 400, planned 300; 31m wall (run 47248335256) | `sft-checkpoint` |
+| `dpo` | prepare → dpo (loads cached sft, pretrain ref) | 120 | 15s training, 3m job (run 47252850759) | `dpo-checkpoint` |
+| `eval` | prepare → eval (loads DPO/SFT/pretrain) | n/a | ~2 min, 4x256 (run 47253449852) | run summary only |
 | `smoke` | pipeline at tiny step counts | 10–20 each | verified 7m19s (cached data, batch 64) | all checkpoints |
 | `bench` | build, diagnostic, prepare, GEMM/KV/AVX-512, batch/LR sweep, 100-step A/B | n/a | verified 43 min (run 44375533674) | run summary + `bench-results` artifact |
 
