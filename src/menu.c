@@ -309,7 +309,7 @@ int main(void) {
             break;
         case 8: {
             char pbuf[32];
-            printf("pipeline steps [Enter = full 1600/1000/600/400, "
+            printf("pipeline steps [Enter = full 2000/400/120, "
                    "'short' = 4/4/2/2, or N per phase]: ");
             fflush(stdout);
             if (fgets(pbuf, sizeof(pbuf), stdin)) {
