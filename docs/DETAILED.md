@@ -105,9 +105,13 @@ The measured outcome is a base-LM success and an alignment failure. Pretrain
 is the only phase that improves held-out loss; SFT and DPO drive their own
 losses down (ema 0.0945 and 0.4202, DPO pair accuracy 1.00) but raise val
 from 4.45 to 6.30/6.48. The publish target is therefore the val-selected
-pretrain `model_best.bin` at step 1708, not the DPO checkpoint. Every earlier
-local eval of a cloud checkpoint that read 9.3-9.6 used the stale v1
-tokenizer and is invalid; see `docs/STATUS.md` and `docs/BENCHMARKS.md`.
+pretrain checkpoint at step 1708 (run artifact `model_best.bin`, published as
+release `pretrain.bin` and HF `model.bin`), not the DPO checkpoint. Run the
+published copy with `scripts/infer_published.sh --chat` (or `--prompt ...` /
+`--eval`); it caches the HF files under `artifacts/published/` and verifies
+the canonical tokenizer. Every earlier local eval of a cloud checkpoint that
+read 9.3-9.6 used the stale v1 tokenizer and is invalid; see `docs/STATUS.md`
+and `docs/BENCHMARKS.md`.
 
 ### 1.3 One-paragraph summary of the engineering bet
 
