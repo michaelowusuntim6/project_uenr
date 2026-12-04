@@ -4,6 +4,54 @@ All notable changes to UENR are documented here.
 The format follows a human-readable Keep-a-Changelog style; versions use
 Semantic Versioning once the public API stabilizes.
 
+## [2026-12-04] Ghana Education Corpus chain
+
+### Added
+- `config/uenr.ghana.toml`: **4,021,056 total / 547,648 active** profile
+  (4 layers, C=128, 8 experts top-1 + 128-wide shared, vocab 16,384) over
+  the v2 corpus: **23,067,942 train + 753,705 val tokens**, **5,606 SFT
+  samples**, **585 DPO pairs**; canonical tokenizer 128,920 bytes, md5
+  `6e278b99994810e0b413e492004147e7`.
+- Val-selected pretrain checkpoint: `[run].val_every` +
+  `--eval-val-every N`, held-out val hook every N steps (8 forward batches,
+  EMA-consistent, reuses acts), best snapshot at
+  `checkpoints/model_best.bin`; `run_phase.sh` publishes it over
+  `pretrain.bin` and the workflow uploads it.
+- Cloud chain orchestration: `pretrain -> SFT -> DPO -> eval` with 30-min
+  babysitter, stable per-phase release checkpoints and per-run artifacts.
+
+### Changed
+- `training.lr` for the Ghana profile `1.41e-3 -> 5e-4` (run 47095863324
+  winner; the sqrt-scaled 1.41e-3 overfit in the bench sweep).
+- Workflow SFT timeout 60 -> 120 min; 400 steps at the measured ~11 s/step
+  would otherwise be killed just before the checkpoint upload.
+- Pretrain job timeout 600 min; cloud defaults 2000/400/120 steps,
+  batch 64, lr 5e-4 / DPO 2e-4, threads 4.
+
+### Measured
+- Pretrain 1,708 steps (runs 47043276461 + 47095863324, ~4h21m): train
+  4.6486, ema 4.5842; held-out val **4.4187 / ppl 83.0** in-run, **4.4531 /
+  ppl 85.89** canonical local (16x256).
+- SFT (run 47248335256, 300 steps, 31m): train 0.0655, ema 0.0945; val
+  6.2969 / ppl 542.88.
+- DPO (run 47252850759, 120 steps, 15s): loss 0.4202, pair acc 1.00; val
+  6.4784 / ppl 650.93 local; runner eval 6.5980 / 733.62 (4x256).
+
+### Fixed
+- Evaluation-tokenizer mismatch: local evals of cloud checkpoints used the
+  stale v1 tokenizer and read 9.31/9.38/9.58. Re-training locally on v2
+  reproduces the runner tokenizer byte-for-byte; the 9.x readings are
+  cross-tokenizer artifacts, not generalization evidence.
+- Bootstrap `idx != 1` guard rejected the two-path Ghana dataset on a cold
+  runner; the `url2`/`derive_from` recipe now works for any index.
+- Workflow "REAL defaults" no-op: asserted edits now set steps_pretrain
+  2000, lr 5e-4 and the `lr_dpo` 2e-4 input.
+
+### Outcome
+Pretrain passes the < 6.0 gate; SFT/DPO overfit the small alignment sets
+and do not. The publish target is the val-selected pretrain
+`model_best.bin` (step 1708), not the DPO checkpoint.
+
 ## [Unreleased] - Ghana Education Corpus
 
 ### Added
