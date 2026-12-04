@@ -7,6 +7,7 @@ measurements, build/operation, limitations, and future work. The files below
 are focused references for deeper dives.
 
 - [RELEASE.md](RELEASE.md) — v0.1.0 release documentation, verification and limitations.
+- [REBUILD_PLAN.md](REBUILD_PLAN.md) — the v2 rebuild/optimization record, now a final phase-by-phase summary.
 - [ARCH_OPTIMIZATION.md](ARCH_OPTIMIZATION.md) — verified runner topology, AVX2+FMA dispatch, measured speedups.
 - [ADAPT.md](ADAPT.md) — DeepSeek V3/R1/V4/V4.1 adaptation study and CPU projections.
 - [CHECK_LIST03.md](CHECK_LIST03.md) — active simplification/adaptation checklist.
@@ -40,5 +41,5 @@ are focused references for deeper dives.
 - [TODO.md](TODO.md) — the living implementation checklist.
 - [DOCUMENT.md](DOCUMENT.md) — the original architecture/optimization brief.
 
-The only Markdown file in the repository root is `README.md` (quickstart).
-Everything else lives in `docs/`.
+The root Markdown files are `README.md` (quickstart) and `CHANGELOG.md`
+(release history); everything else lives in `docs/` or `corpus/`.
