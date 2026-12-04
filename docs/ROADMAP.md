@@ -43,21 +43,29 @@
   rewards with zero-variance skip and reference refresh, and an opt-in
   Newton–Schulz Muon (rejected as a CPU default after a 75× cost measurement).
 - Interactive launcher (23 actions), CLI, tests, benchmarks, docs.
+- **Ghana Education Corpus v2 trained end-to-end** on the cloud runner:
+  pretrain 1,708 steps (4.4187 / ppl 83.0 in-run; 4.4531 / 85.89 canonical
+  local), SFT 300 (6.2969 / 542.88), DPO 120 (6.4784 / 650.93; runner
+  6.5980 / 733.62), eval (run 47253449852). Alignment overfits the small
+  sets, so the pretrain `model_best.bin` is the publish target.
 
 ## Next
 
-1. **Dispatch the fresh 2000-step pretrain on the deduped corpus** (lr 5e-4,
-   wd 0.2, ~3.8 h) and verify held-out val loss < 6.0 before chaining
-   SFT (400) → DPO (120).  GRPO stays skipped.
-2. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
+1. **Publish the Ghana pretrain checkpoint** (`pretrain-checkpoint` /
+   `model_best.bin`, step 1708) to HuggingFace as the model repo, with the
+   canonical tokenizer and a card containing the measured val numbers above.
+2. **Grow the alignment data** (SFT/DPO) before another chain: at 5,606/585
+   samples, SFT/DPO raise held-out val from 4.45 to 6.30/6.48 and are not
+   publishable. This is the option-3 (more data) precondition.
+3. **ADAPT follow-ups** tracked in `docs/CHECK_LIST03.md`: MLA-style latent
    KV, HCA/CSA hybrid attention, bounded replay, QAT-heavy variants. These
    are experiments, not defaults.
-3. **Scale-profile draft retraining** so draft speculation wins at 64.8M.
-4. **Speculative decoding that wins** and display sanitizer/full NFC.
-5. **Scale-up run** (20–50M total params / larger corpus): the epoch formula
+4. **Scale-profile draft retraining** so draft speculation wins at 64.8M.
+5. **Speculative decoding that wins** and display sanitizer/full NFC.
+6. **Scale-up run** (20–50M total params / larger corpus): the epoch formula
    already scales the budget.
-6. **Kernel follow-ups:** pack A panels, measure AVX-512 at 2 threads, and
+7. **Kernel follow-ups:** pack A panels, measure AVX-512 at 2 threads, and
    investigate the 1024-cube memory bound.
-7. **Smarter SFT packing** (document-boundary masks, no padding waste).
-8. **Packed INT4 training base (legacy QLoRA item)**: only if QLoRA research
+8. **Smarter SFT packing** (document-boundary masks, no padding waste).
+9. **Packed INT4 training base (legacy QLoRA item)**: only if QLoRA research
    is revived; the supported pipeline uses full fine-tuning.
