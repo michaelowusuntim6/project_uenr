@@ -35,7 +35,8 @@ LIB     := $(BUILD)/libuenr.a
 TESTS   := $(patsubst tests/%.c,$(BUILD)/tests/%,$(wildcard tests/test_*.c))
 DEPS    := $(OBJ:.o=.d) $(BUILD)/main.d $(BUILD)/menu.d $(TESTS:=.d)
 
-.PHONY: all clean bench test check tools lto pgo-gen pgo-use native check-isa smoke corpus corpus-build corpus-run corpus-stats
+.PHONY: all clean bench test check tools lto pgo-gen pgo-use native check-isa smoke
+.PHONY: infer-published eval-published corpus corpus-build corpus-run corpus-stats
 
 
 
@@ -129,6 +130,16 @@ check: all test bench check-isa
 # End-to-end pipeline in a temporary directory (real data/checkpoints untouched).
 smoke: all
 	scripts/smoke.sh ./$(OUT)
+
+# Fetch and run the published Ghana checkpoint in the inference engine.
+# The first run downloads ~16.5 MB into artifacts/published/; later runs reuse
+# it.  `infer-published` defaults to interactive chat; use the script directly
+# for --prompt/--tokens/--greedy or --batch/--eval.
+infer-published: all
+	scripts/infer_published.sh
+
+eval-published: all
+	scripts/infer_published.sh --eval
 
 # --- Ghana education corpus (corpus/tools, libc only) -------------------
 GHCC     ?= gcc
