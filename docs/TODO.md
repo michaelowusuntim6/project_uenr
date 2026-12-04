@@ -149,8 +149,9 @@
       full pretrain -> SFT -> DPO -> eval chain ran on the cloud runner:
       pretrain 1,708 steps val 4.4531 / 85.89 canonical local (4.4187 in-run),
       SFT 300 steps val 6.2969 / 542.88, DPO 120 steps val 6.4784 / 650.93
-      (runner 6.5980 / 733.62). Alignment overfits, so publish the pretrain
-      `model_best.bin`; see `STATUS.md`.
+      (runner 6.5980 / 733.62). Alignment overfits, so the pretrain
+      checkpoint is the published model (`pretrain-checkpoint/pretrain.bin`
+      = HF `model.bin`); see `STATUS.md`.
 
 ---
 
