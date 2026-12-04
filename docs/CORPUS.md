@@ -139,7 +139,7 @@ The v2 corpus trained end-to-end on the cloud runner: pretrain 1,708 steps
 **pretrain 4.4531 / ppl 85.89, SFT 6.2969 / 542.88, DPO 6.4784 / 650.93**
 (local 16x256); the runner DPO eval at 4x256 is 6.5980 / 733.62. The corpus
 trains a good base LM; the small alignment sets overfit, so the pretrain
-`model_best.bin` is the publishable checkpoint. Full tables:
+checkpoint is the published model (release `pretrain.bin` = HF `model.bin`). Full tables:
 `docs/STATUS.md` and `docs/BENCHMARKS.md`.
 
 ## Provenance and licensing
