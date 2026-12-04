@@ -3,6 +3,37 @@
 The inference engine is `src/infer/inference.c`, exposed as `uenr infer` and
 as menu option 13.
 
+## Published checkpoint
+
+The val-selected Ghana pretrain checkpoint is published as
+[michaelowusuntim6/uenr-ghana-base](https://huggingface.co/michaelowusuntim6/uenr-ghana-base)
+(`model.bin`, also the `pretrain-checkpoint` release asset `pretrain.bin`) with
+the canonical 16,384-vocab tokenizer.  `scripts/infer_published.sh` is the
+supported way to run it locally:
+
+```bash
+scripts/infer_published.sh --prompt "Photosynthesis is the process by which" --tokens 40 --greedy
+scripts/infer_published.sh --chat
+scripts/infer_published.sh --batch prompts.txt --tokens 64 --greedy
+scripts/infer_published.sh --eval --batches 16 --seq 256
+```
+
+The first run downloads four files (~16.5 MB total) into
+`artifacts/published/`, verifies the tokenizer md5
+`6e278b99994810e0b413e492004147e7` and the `UMDL` model header/size, then
+writes `artifacts/published/uenr.published.toml` with `[paths].tokenizer`,
+`vocab_file`, `merges_file` and `model_out` pointing at the cache.  This
+avoids overwriting the repository's own `artifacts/` tokenizer.  Re-runs reuse
+the cache; `--offline` forbids downloads and `--force` re-fetches.  The
+optionless default is `--chat`, and `make infer-published` /
+`make eval-published` wrap the script.
+
+`--prompt`, `--chat` and `--batch` need only the model-repo files.  `--eval`
+additionally reads `data/val.bin`, so run `uenr prepare` first; at the default
+16x256 window the published checkpoint measures **4.4531 / ppl 85.89**.  The
+helper always uses the published copy, so a locally regenerated
+`checkpoints/model_best.bin` cannot silently change the result.
+
 ## Loading
 
 - Load `artifacts/tokenizer.bin` and the checkpoint (`--model`, default
@@ -125,4 +156,6 @@ chat share one stdin buffer.
 ./uenr infer --prompt "Once upon a time" --tokens 64 --greedy
 ./uenr infer --chat
 ./uenr infer --model checkpoints/sft.bin --prompt "Tell me a story"
+scripts/infer_published.sh --prompt "Photosynthesis is the process by which" --tokens 40 --greedy
+scripts/infer_published.sh --chat
 ```
