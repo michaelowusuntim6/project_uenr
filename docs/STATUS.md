@@ -20,21 +20,67 @@ a 23-action launcher, tests, and documentation. It builds warning-free on the
 target i5-3210M (AVX1+F16C, no FMA/AVX2). Runtime AVX2+FMA copies of the hot
 kernels are selected on newer CPUs; see `docs/ARCH_OPTIMIZATION.md`.
 
-Shipped model: **8,451,456 total / 1,275,264 active** parameters, 24 experts
-top-1 plus a 277-wide shared expert, MQA (1 KV head), two-layer cross-layer KV
-sharing (SGSG plan), sliding window 128 + global attention, four-norm residual
-blocks with zero-init post norms, p-RoPE tables, optional V-norm/softcaps.
+Default TinyStories profile (`config/uenr.toml`): **8,451,456 total /
+1,275,264 active** parameters, 24 experts top-1 plus a 277-wide shared expert,
+MQA (1 KV head), two-layer cross-layer KV sharing (SGSG plan), sliding window
+128 + global attention, four-norm residual blocks with zero-init post norms,
+p-RoPE tables, optional V-norm/softcaps.
+
+Ghana Education Corpus profile (`config/uenr.ghana.toml`): **4,021,056 total /
+547,648 active**, 4 layers, C=128, 4 query heads, 1 KV head, 8 experts top-1
+plus a 128-wide shared expert, vocab 16,384. The Ghana chain is the current
+work; measured results are in the next section.
+
+## Ghana Education Corpus chain (2026-12-03/04)
+
+The full supported sequence ran on the GitHub Actions CPU runner with
+`config/uenr.ghana.toml`: pretrain -> SFT -> DPO -> eval, each phase loading
+the previous stable checkpoint. Exact corpus: **23,067,942 train + 753,705
+held-out val tokens** (near-duplicate-free v2), **5,606 SFT samples**, **585
+DPO pairs**. Canonical tokenizer: 16,384-vocab BPE, 128,920 bytes, md5
+`6e278b99994810e0b413e492004147e7` (reproduced byte-for-byte from the v2
+corpus).
+
+| Phase | Run | Steps | Final train loss | Held-out val (canonical, 16x256) | Wall time |
+|---|---|---|---|---|---|
+| Pretrain | [47043276461](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47043276461) first segment; [47095863324](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47095863324) resume | 1708 (1408 + 300) | 4.6486, ema 4.5842 | **4.4531 / ppl 85.89**; in-run hook 4.4187 / 83.0 at step 1708 | 3h24m + 57m |
+| SFT | [47248335256](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47248335256) | planned 300 of 400 requested | 0.0655, ema 0.0945 | 6.2969 / 542.88 | 31m |
+| DPO | [47252850759](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47252850759) | 120 | 0.4202, pair acc 1.00 | 6.4784 / 650.93 | 15s training |
+| Eval | [47253449852](https://github.com/michaelowusuntim6/project_uenr/actions/runs/47253449852) | n/a | n/a | DPO **6.5980 / 733.62** (4x256) | ~2m |
+
+Consequences, all measured:
+
+1. The **val-selected pretrain checkpoint** (`model_best.bin`, step 1708) is
+   the best model: 4.4187 in-run / 4.4531 canonical local. The chain gate
+   (< 6.0) is met at pretrain, so SFT/DPO were allowed to run.
+2. **SFT and DPO overfit their tiny alignment sets.** Final training losses
+   are 0.0945 (SFT ema) and 0.4202 (DPO), and DPO reaches 100% pair accuracy,
+   but held-out val rises to 6.2969 / 6.4784. The final DPO eval 6.5980 fails
+   the 6.0 bar, so the DPO checkpoint is **not** the publishable base.
+3. The pretrain resume is real: run 47095863324 loaded optimizer state from
+   step 1408 and continued to 1708 (val 4.4329 -> 4.4187 in the last 8
+   steps), proving crash-safe resume plus the val-selected snapshot.
+4. Local canonical-tokenizer re-evals: pretrain 4.4531 / 85.89, SFT 6.2969 /
+   542.88, DPO 6.4784 / 650.93 (all 16x256 = 16,384 tokens). The runner
+   standalone DPO eval with 4x256 is 6.5980 / 733.62; compare only equal
+   windows.
+
+Publish target: `pretrain-checkpoint` / `model_best.bin` (step 1708), NOT the
+SFT or DPO checkpoint. The HF dataset is already published; the model repo is
+still to be created from this checkpoint.
 
 ## Verified commands
 
 ```bash
-cd /home/mike/UENR/uenr
+cd /home/mike/Documents/project_uenr
 make -j2                    # warning-free
 make test                   # all test binaries pass
 ./uenr tok-train            # byte-level BPE (pretokenized), ~4 s on 8 MiB
 ./uenr prepare              # streams 200 MiB -> UDAT (tokenizer: 8 MiB sample)
 ./uenr train --steps 100    # pretrain (val ppl 81.0 at 100 steps)
 ./uenr eval                 # val loss/ppl, tokenizer + generation metrics
+./uenr --config config/uenr.ghana.toml eval --load checkpoints/dpo.bin \
+    --split val --batches 16   # Ghana chain: canonical-tokenizer val
 ./uenr infer --prompt "Once upon a time" --tokens 128 --greedy
 ./uenr infer --batch prompts.txt --tokens 20 --greedy
 ./uenr sft|dpo --steps N
@@ -76,10 +122,14 @@ retrain.
 | INT8 Adam | optimizer state 64→40 MB (1.6×), RSS 349.6→259.4 MB (1.35×), ppl 81.27 |
 | Tokenizer | 3.64 bytes/token, round-trip exact; 55.2M train tokens from 200 MB |
 
-Rows explicitly labelled as earlier development measurements (optimizer A/Bs,
+This table is the **default TinyStories profile** on the target laptop. Rows
+explicitly labelled as earlier development measurements (optimizer A/Bs,
 300-step run, batched/serving) use their own checkpoints and eval windows; the
 two v0.1.0 validation rows above are the current release numbers. Do not
-combine them.
+combine them with the Ghana profile numbers in the Ghana chain section above:
+that profile has its own 4.02M model, corpus, tokenizer artifact and eval
+windows. (Metric rows marked earlier are historical; the Ghana chain is the
+current end-to-end result.)
 
 ## Tests
 
@@ -90,6 +140,13 @@ and JSON constraints. `make check` builds everything including benchmarks.
 
 ## Known limitations / deferred items
 
+- **Ghana SFT/DPO overfit (current):** pretrain val 4.4531, SFT 6.2969, DPO
+  6.4784 canonical local (runner DPO 6.5980 at 4x256). Training losses fall to
+  0.0945/0.4202 and DPO pair accuracy is 1.00, but held-out LM loss rises, so
+  the pretrain `model_best.bin` is the publishable checkpoint.
+- **Cross-tokenizer evals are invalid:** every earlier local eval of a
+  cloud-trained checkpoint used the stale v1 tokenizer and must not be cited;
+  only the canonical-tokenizer rows above are comparable.
 - Items 7/26 (FP16 weight storage, two-row GEMV) were implemented, measured
   slower, and reverted; see `docs/CHECK_LIST.md`.
 - Item 22 speculative decoding is implemented and exact, but prompt-lookup
