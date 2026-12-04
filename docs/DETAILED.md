@@ -863,8 +863,10 @@ tokens unless marked runner 4x256.
 
 Pretrain throughput measured ~1.5k tok/s (24 GFLOP/s, mfu 17.8%) late in
 the resume; the first segment ran 1,836 tok/s (29.1 GFLOP/s, mfu 21.5%). The
-val-selected `model_best.bin` (step 1708) is the best checkpoint. SFT/DPO
-overfit: their own losses fall but held-out val rises above the 6.0 gate. The
+val-selected `model_best.bin` (step 1708) is the best checkpoint; it is
+published as release `pretrain-checkpoint/pretrain.bin` / HF `model.bin`.
+SFT/DPO overfit: their own losses fall but held-out val rises above the 6.0
+gate. The
 earlier 9.31/9.38/9.58 local readings were stale-v1-tokenizer artifacts and
 are not comparable.
 
