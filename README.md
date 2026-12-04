@@ -7,16 +7,23 @@ at runtime, no third-party libraries. Every formula, kernel, optimizer,
 tokenizer, trainer, and sampler is handwritten in this tree.
 
 ```
+Default TinyStories profile (config/uenr.toml):
 8,451,456 total parameters  ·  1,275,264 active parameters per token
 24 experts, top-1 routing, shared expert, MQA (1 KV head), cross-layer KV
 sharing, hybrid sliding/global attention, p-RoPE, V-norm, QKV-norm, four-norm
 residuals, logit softcaps, SwiGLU, tied embeddings, byte-level BPE with atomic
 tool-call tokens
+
+Ghana Education Corpus profile (config/uenr.ghana.toml):
+4,021,056 total parameters  ·  547,648 active parameters per token
+8 experts, top-1 routing, shared expert, MQA, 4 layers, C=128, 16,384-vocab
+byte-level BPE, SwiGLU, tied embeddings
 ```
 
-Measured on the target laptop: **33.9 GFLOP/s per core** and 67.8 two-core AVX
-roof, 13.4 GB/s DRAM at two threads. The tuned GEMM reaches **~15–24 GFLOP/s**;
-pretraining runs at **~1.15–1.18k tokens/s** with the default Adafactor
+Measured on the target laptop with the default TinyStories profile:
+**33.9 GFLOP/s per core** and 67.8 two-core AVX roof, 13.4 GB/s DRAM at two
+threads. The tuned GEMM reaches **~15–24 GFLOP/s**; pretraining runs at
+**~1.15–1.18k tokens/s** with the default Adafactor
 (an earlier optimizer A/B measured 0.92× AdamW's throughput in exchange for
 lower memory and better ppl), and 128-token KV-cache decode at **~1.0k
 tokens/s**. The combined serving stack (continuous batching + prefix cache +
@@ -298,8 +305,9 @@ no separate NOTICE file is distributed.
 ## Ghana Education Corpus (English-only, 1.7k textbook-derived documents)
 
 A second training profile built from NaCCA/WAEC Ghanaian school materials:
-~24M tokens pretrain (near-duplicate-free v2) + 5,606 SFT dialogues + 585
-DPO pairs. Published at
+**23,067,942 train + 753,705 val tokens** (near-duplicate-free v2, 102.0 MB +
+3.9 MB), **5,606 SFT samples** (606 exam Q&A + 5,000 dialogues, 1,000 with
+tool calls) and **585 DPO pairs**. Published at
 https://huggingface.co/datasets/michaelowusuntim6/ghana-education-corpus;
 see [docs/CORPUS.md](docs/CORPUS.md) for design and provenance.
 
